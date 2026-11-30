@@ -46,3 +46,47 @@
 @media (prefers-reduced-motion: reduce) {
   .proof-project::before { filter: blur(20px) brightness(.55); }
 }
+
+/* The desktop work reel uses the same pinned timeline at phone and tablet sizes. */
+@media (max-width:900px) and (prefers-reduced-motion:no-preference){
+  body.has-spatial-work #main-content > .pin-spacer{width:100vw!important;max-width:100vw}
+  .proof.is-cinematic{position:relative;z-index:2;margin-top:-100dvh;background:transparent;overflow:visible}
+  .proof.is-cinematic > .pin-spacer{width:100vw!important;max-width:100vw}
+  .proof.is-cinematic .proof-stage{position:relative;width:100vw;max-width:100vw;height:100dvh;min-height:0;overflow:hidden;perspective:1200px;background:#050507}
+  .proof.is-cinematic .proof-panel,.proof.is-cinematic .proof-exhibition{width:100%;height:100%;overflow:hidden;background:#050507}
+  .proof.is-cinematic .proof-panel{backface-visibility:hidden;transform-style:preserve-3d}
+  .proof.is-cinematic .proof-section-label{position:absolute;z-index:5;top:20px;left:6%;padding:0;font-size:.62rem}
+  .proof.is-cinematic .proof-backgrounds,.proof.is-cinematic .proof-shade{display:block;position:absolute;inset:0}
+  .proof.is-cinematic .proof-background{inset:-8%;filter:blur(16px) brightness(.72) saturate(.95);transform:scale(1.08)}
+  .proof.is-cinematic .proof-shade{background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.16) 38%,rgba(0,0,0,.8) 100%)}
+  .proof.is-cinematic .proof-film{display:block;position:absolute;inset:0;z-index:2;overflow:hidden;clip-path:inset(0 0 35% 0);pointer-events:none}
+  .proof.is-cinematic .proof-frame{position:absolute;left:50%;top:40%;width:min(88%, 53vh);margin-left:max(-44%, -26.5vh);transform-origin:center;overflow:hidden;border-radius:14px;box-shadow:0 20px 60px #0009}
+  .proof.is-cinematic .proof-frame img{display:block;width:100%;height:auto}
+  .proof.is-cinematic .proof-editorial{height:100%;z-index:3;pointer-events:none}
+  .proof.is-cinematic .proof-project,.proof.is-cinematic .proof-editorial .proof-project:first-child{position:absolute;inset:0;padding:0;border:0;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;isolation:auto}
+  .proof.is-cinematic .proof-project::before,.proof.is-cinematic .proof-project::after{display:none}
+  .proof.is-cinematic .proof-project.is-active{visibility:visible;pointer-events:auto}
+  .proof.is-cinematic .proof-project__left{position:absolute;left:6%;right:6%;top:8%}
+  .proof.is-cinematic .proof-project__left h3{font-size:clamp(1.8rem,6vw,3.4rem);line-height:1;letter-spacing:-.05em;margin:8px 0 5px;overflow-wrap:normal}
+  .proof.is-cinematic .proof-kicker,.proof.is-cinematic .proof-project__type,.proof.is-cinematic .proof-status,.proof.is-cinematic .proof-private{font-size:clamp(.48rem,1.4vw,.62rem);letter-spacing:.1em}
+  .proof.is-cinematic .proof-project__right{position:absolute;left:6%;right:6%;top:62%;bottom:calc(88px + env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain}
+  .proof.is-cinematic .proof-project__right p{font-size:clamp(.76rem,1.9vw,.9rem);line-height:1.5;margin:0}
+  .proof.is-cinematic .proof-project__right ul{margin:10px 0;gap:5px}
+  .proof.is-cinematic .proof-project__right li{font-size:.6rem;padding:5px 8px}
+  .proof.is-cinematic .proof-project__right .proof-status{margin:7px 0}
+  .proof.is-cinematic .proof-project__right a{font-size:.75rem;min-height:32px}
+  .proof.is-cinematic .proof-mobile-image{display:none}
+  .proof.is-cinematic .proof-bottom{position:absolute;z-index:5;top:10px;right:5%;display:flex;align-items:center;gap:10px}
+  .proof.is-cinematic .proof-count{font:10px var(--font-mono);white-space:nowrap}
+  .proof.is-cinematic .proof-count span+span{color:#aaa}
+  .proof.is-cinematic .proof-progress{display:none}
+  .proof.is-cinematic .proof-bottom nav{display:flex;gap:2px}
+  .proof.is-cinematic .proof-bottom button{border:0;background:none;color:#aaa;font-size:0;padding:10px 7px;min-width:32px;min-height:40px;cursor:pointer}
+  .proof.is-cinematic .proof-bottom button span{font:10px var(--font-mono);color:inherit}
+  .proof.is-cinematic .proof-bottom button.is-active{color:#ffc900}
+}
+@media (min-width:601px) and (max-width:900px) and (prefers-reduced-motion:no-preference){
+  .proof.is-cinematic .proof-project__left{top:9%}
+  .proof.is-cinematic .proof-frame{top:42%;width:min(72%, 53vh);margin-left:max(-36%, -26.5vh)}
+  .proof.is-cinematic .proof-project__right{left:12%;right:12%;top:66%}
+}

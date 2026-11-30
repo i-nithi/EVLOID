@@ -623,28 +623,7 @@ function initProofOfWork(): void {
   const label = document.querySelector<HTMLElement>('[data-proof-label]');
   if (!section || !stage || !panel || !exhibition || !label) return;
   const mm = gsap.matchMedia();
-  mm.add('(max-width: 900px) and (prefers-reduced-motion: no-preference)', () => {
-    const context = gsap.context(() => {
-      gsap.fromTo(label, { y: 18, clipPath: 'inset(0 0 100% 0)' }, {
-        y: 0, clipPath: 'inset(0 0 0% 0)', ease: 'none',
-        scrollTrigger: { trigger: stage, start: 'top 92%', end: 'top 65%', scrub: true },
-      });
-      section.querySelectorAll<HTMLElement>('.proof-project').forEach((project) => {
-        const image = project.querySelector<HTMLElement>('.proof-mobile-image');
-        const copy = project.querySelector<HTMLElement>('.proof-project__right');
-        if (image) gsap.fromTo(image, { y: 28, scale: .96, opacity: .72 }, {
-          y: 0, scale: 1, opacity: 1, ease: 'none',
-          scrollTrigger: { trigger: image, start: 'top 96%', end: 'top 53%', scrub: true },
-        });
-        if (copy) gsap.fromTo(copy, { y: 22, opacity: .65 }, {
-          y: 0, opacity: 1, ease: 'none',
-          scrollTrigger: { trigger: copy, start: 'top 98%', end: 'top 68%', scrub: true },
-        });
-      });
-    }, section);
-    return () => context.revert();
-  });
-  mm.add('(min-width: 901px) and (prefers-reduced-motion: no-preference)', () => {
+  mm.add('(prefers-reduced-motion: no-preference)', () => {
     const hero = document.querySelector<HTMLElement>('#hero');
     if (!hero) return;
     section.classList.add('is-cinematic');
