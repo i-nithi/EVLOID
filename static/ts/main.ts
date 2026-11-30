@@ -5,6 +5,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { initHeroSculpture, type HeroSculptureController } from "./heroSculpture";
+import { initRoyalGambit } from "./royalGambit";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -855,3 +856,4 @@ function initEngineeringLab(): void {
   });
 }
 document.addEventListener('DOMContentLoaded', initEngineeringLab);
+document.addEventListener('DOMContentLoaded', initRoyalGambit);

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="/static/css/tokens.css" />
@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="/static/css/work.css" />
   <link rel="stylesheet" href="/static/css/mobile.css" />
   <link rel="stylesheet" href="/static/css/lab-exhibition.css" />
+  <link rel="stylesheet" href="/static/css/gambit.css" />
   <script>
     document.documentElement.classList.add("js-enhanced");
     try {
@@ -228,10 +229,17 @@
               </div>
               <div class="lab-intro__explore" aria-hidden="true"><span>SCROLL TO EXPLORE</span><i></i><span>→</span></div>
             </div>
-          <article class="lab-panel lab-panel--mfalmion" data-lab-panel>
-            <div class="lab-panel__index" aria-hidden="true">01 / 03</div>
-            <div class="lab-scene lab-scene--chess" aria-hidden="true"><div class="lab-chess-halo"></div><div class="lab-chessboard"><div class="lab-chess-piece lab-chess-piece--king">♔</div><div class="lab-chess-piece lab-chess-piece--knight">♞</div><div class="lab-chess-piece lab-chess-piece--queen">♛</div><div class="lab-chess-piece lab-chess-piece--pawn">♟</div><div class="lab-chess-target"></div></div><div class="lab-evaluation"><span>ENGINE EVALUATION</span><strong>+1.27</strong><svg viewBox="0 0 300 100" preserveAspectRatio="none"><path d="M0 80L30 71L56 76L82 50L107 59L132 36L164 47L193 29L217 42L246 16L270 25L300 8"/></svg><small>STOCKFISH / DEPTH 24</small></div></div>
-            <div class="lab-panel__copy"><div class="lab-item__meta">01 / Native desktop software</div><h3>Mfalmion</h3><p>A local-first native chess analysis application integrating Stockfish-powered position analysis, legal move handling and persistent game libraries.</p><div class="lab-tech">Rust · egui · wgpu · Stockfish · SQLite</div><a href="https://github.com/antoniusjairus4/Mfalmion" target="_blank" rel="noopener noreferrer" aria-label="View Mfalmion on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .9a11.1 11.1 0 0 0-3.51 21.63c.55.1.76-.24.76-.54v-2.12c-3.1.67-3.75-1.31-3.75-1.31-.5-1.28-1.23-1.62-1.23-1.62-1-.69.08-.68.08-.68 1.11.08 1.7 1.14 1.7 1.14.99 1.69 2.59 1.2 3.22.92.1-.72.39-1.2.7-1.48-2.47-.28-5.07-1.24-5.07-5.49 0-1.21.43-2.2 1.14-2.98-.12-.28-.5-1.41.1-2.94 0 0 .93-.3 3.05 1.14a10.6 10.6 0 0 1 5.55 0c2.11-1.43 3.04-1.14 3.04-1.14.6 1.53.22 2.66.1 2.94.71.78 1.14 1.77 1.14 2.98 0 4.26-2.6 5.2-5.08 5.48.4.35.75 1.02.75 2.06v3.1c0 .3.2.65.77.54A11.1 11.1 0 0 0 12 .9Z"/></svg> View repository <span>↗</span></a></div>
+          <article class="lab-panel lab-panel--mfalmion" data-lab-panel data-royal-gambit aria-labelledby="mfalmion-title">
+            <div class="gambit-topline"><span>01 / NATIVE CHESS ANALYSIS SOFTWARE</span><span>01 / 03</span></div>
+            <div class="gambit-art">
+              <div class="gambit-title-mask"><h3 id="mfalmion-title">Mfalmion</h3></div>
+              <div class="gambit-model" data-gambit-canvas aria-hidden="true"><img class="gambit-fallback" src="/static/img/mfalmion/bishops-transparent.png" alt=""></div>
+            </div>
+            <p class="gambit-tagline">THE ART OF CALCULATION.</p>
+            <div class="gambit-bottom">
+              <div class="gambit-details"><p>A native chess analysis experience engineered for precision. Powered by Stockfish and designed to reveal the logic behind every position.</p><p class="gambit-stack">RUST / EGUI / WGPU / STOCKFISH / SQLITE</p></div>
+              <a class="gambit-repository" href="https://github.com/antoniusjairus4/Mfalmion" target="_blank" rel="noopener noreferrer" aria-label="View Mfalmion repository on GitHub">View Repository <span aria-hidden="true">↗</span></a>
+            </div>
           </article>
           <article class="lab-panel lab-panel--dsa" data-lab-panel>
             <div class="lab-panel__index" aria-hidden="true">02 / 03</div>
