@@ -7,11 +7,11 @@ export interface PromiseHeroController {ready:Promise<boolean>;start():void;setS
 /** Both sculptures occupy the same transparent scene and share its studio lights. */
 export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduced:boolean):PromiseHeroController {
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+  renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera();camera.position.set(0,4.3,4);camera.lookAt(0,0,0);camera.updateMatrixWorld();
   const pmrem=new THREE.PMREMGenerator(renderer), room=new RoomEnvironment();const environment=pmrem.fromScene(room,.07).texture;scene.environment=environment;room.dispose();pmrem.dispose();
   scene.add(new THREE.HemisphereLight(0xffffff,0x777777,1.1));
-  for(const [position,power] of [[[-3,5,4],2.5],[[4,2,3],1.15],[[0,3,-5],2]] as [number[],number][]){const light=new THREE.DirectionalLight(0xffffff,power);light.position.set(position[0],position[1],position[2]);scene.add(light);}
+  for(const [position,power] of [[[-3,5,4],2.5],[[4,2,3],1.15],[[0,3,-5],2]] as [number[],number][]){const light=new THREE.DirectionalLight(0xffffff,power);light.position.set(position[0],position[1],position[2]);if(power===2.5){light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.camera.left=-5;light.shadow.camera.right=5;light.shadow.camera.top=5;light.shadow.camera.bottom=-5;light.shadow.camera.far=18;light.shadow.bias=-.0007;light.shadow.normalBias=.008;}scene.add(light);}
   const pivot=new THREE.Group(),typePivot=new THREE.Group();scene.add(pivot,typePivot);
   // Letter meshes are authored in Blender's XY plane and imported as XZ by glTF.
   const typePlane=new THREE.Group();typePlane.rotation.x=Math.PI/2;typePivot.add(typePlane);typePivot.quaternion.copy(camera.quaternion);
@@ -59,7 +59,7 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
   }
   const loader=new GLTFLoader();
   const handsReady=new Promise<boolean>(resolve=>loader.load('/static/models/promise/promise_architectural.glb',gltf=>{
-    if(disposed){resolve(false);return;}model=gltf.scene;model.traverse(o=>{if(o instanceof THREE.Mesh){for(const material of (Array.isArray(o.material)?o.material:[o.material]))if(material instanceof THREE.MeshStandardMaterial){material.roughness=.38;material.envMapIntensity=.75;}}});
+    if(disposed){resolve(false);return;}model=gltf.scene;model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;for(const material of (Array.isArray(o.material)?o.material:[o.material]))if(material instanceof THREE.MeshStandardMaterial){material.roughness=.38;material.envMapIntensity=.75;}}});
     const right=model.getObjectByName('Right_Arm');if(right?.parent){const correction=new THREE.Group();right.parent.add(correction);correction.position.set(-.05,.09,-.395);correction.add(right);}
     // Center the gesture, rather than the much longer forearms.
     model.position.set(0,0,0);pivot.add(model);clips=gltf.animations.filter(c=>c.name==='Left_ArmAction'||c.name==='Right_ArmAction');mixer=new THREE.AnimationMixer(model);
@@ -71,7 +71,7 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
     // Center in the imported model's own coordinates before orienting its plane.
     const box=new THREE.Box3().setFromObject(typeModel);const center=box.getCenter(new THREE.Vector3());
     typeModel.userData.intrinsicWidth=box.max.x-box.min.x;typeModel.position.sub(center);typePlane.add(typeModel);
-    typeModel.traverse(o=>{if(o instanceof THREE.Mesh&&o.name.startsWith('Plate_')){const index=Number(o.name.split('_').at(-1))||1;plates.push({mesh:o,rest:o.position.clone(),offset:(index-1)*.022});const materials=Array.isArray(o.material)?o.material:[o.material];o.material=materials.map(material=>material instanceof THREE.MeshStandardMaterial&&material.metalness<.5?new THREE.MeshBasicMaterial({color:0x252525}):material);if(!Array.isArray((o as THREE.Mesh).geometry.groups)||o.geometry.groups.length===0)o.material=(o.material as THREE.Material[])[0];}});
+    typeModel.traverse(o=>{if(o instanceof THREE.Mesh&&o.name.startsWith('Plate_')){const index=Number(o.name.split('_').at(-1))||1;plates.push({mesh:o,rest:o.position.clone(),offset:(index-1)*.022});const materials=Array.isArray(o.material)?o.material:[o.material];o.material=materials.map(material=>material instanceof THREE.MeshStandardMaterial&&material.metalness<.5?new THREE.MeshBasicMaterial({color:0x252525,toneMapped:false}):material);if(!Array.isArray((o as THREE.Mesh).geometry.groups)||o.geometry.groups.length===0)o.material=(o.material as THREE.Material[])[0];}});
     resize();resolve(plates.length>0);
   },undefined,()=>resolve(false)));
   const ready=Promise.all([handsReady,typeReady]).then(([hands,type])=>{if(hands&&type)hero.classList.add('has-architecture');if(pending)start();return hands;});
