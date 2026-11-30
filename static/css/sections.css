@@ -440,6 +440,8 @@ html.intro-active .intro-splash {
   color: var(--palette-plum);
 }
 
+.service-card__price-suffix { font-size: .5em; }
+
 .service-card--featured .service-card__price {
   color: var(--palette-rose);
 }
@@ -457,6 +459,8 @@ html.intro-active .intro-splash {
   font-size: var(--text-sm);
 }
 
+.service-card__feature-detail { white-space: nowrap; }
+
 .service-card__features li::before {
   content: "✓";
   position: absolute;
@@ -465,7 +469,9 @@ html.intro-active .intro-splash {
   font-weight: 700;
 }
 
-.service-card--featured .service-card__features li::before {
+.service-card--featured .service-card__feature-detail { white-space: nowrap; }
+
+.service-card__features li::before {
   color: var(--palette-rose);
 }
 

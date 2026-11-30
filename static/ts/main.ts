@@ -603,39 +603,8 @@ function initServicesAndContactForm(): void {
   });
 }
 
-function initSiteGlowCursor(): void {
-  const layer = document.getElementById("glow-cursor-layer");
-  if (!layer || !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
-  layer.replaceChildren();
-  const cursor = document.createElement("div");
-  cursor.className = "custom-cursor";
-  cursor.innerHTML = '<span class="custom-cursor__ring"></span><span class="custom-cursor__dot"></span>';
-  layer.appendChild(cursor);
-  const root = document.documentElement;
-  const move = (event: PointerEvent): void => {
-    if (event.pointerType === "touch") return;
-    const target = event.target instanceof Element ? event.target : null;
-    const editing = !!target?.closest('input, textarea, select, [contenteditable="true"]');
-    const visible = !editing && !root.classList.contains("intro-active");
-    root.classList.toggle("has-custom-cursor", visible);
-    cursor.classList.toggle("is-visible", visible);
-    cursor.classList.toggle("is-link", !!target?.closest('a, button, [role="button"], label'));
-    cursor.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
-  };
-  window.addEventListener("pointermove", move, { passive: true });
-  document.documentElement.addEventListener("pointerleave", () => {
-    root.classList.remove("has-custom-cursor");
-    cursor.classList.remove("is-visible");
-  });
-  window.addEventListener("blur", () => {
-    root.classList.remove("has-custom-cursor");
-    cursor.classList.remove("is-visible");
-  });
-}
-
 document.addEventListener("DOMContentLoaded", () => {
   initHeroAndIntroExperience();
-  initSiteGlowCursor();
   initMagneticControls();
   initScrollProgressAndNav();
   initScrollReveals();

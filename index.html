@@ -62,11 +62,6 @@
 
   <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
 
-  <!-- Interactive Fluid GlowCursor Layer -->
-  <div class="glow-cursor-layer" id="glow-cursor-layer" aria-hidden="true">
-    <canvas class="glow-cursor__canvas" id="glow-cursor-canvas"></canvas>
-  </div>
-
   <!-- Minimal Studio Masthead -->
   <header class="masthead" id="masthead">
     <div class="masthead__glass" aria-hidden="true"><span class="masthead__ripple"></span></div>
@@ -300,12 +295,12 @@
 
               <div class="service-card__price-wrap">
                 <span class="service-card__price-label">Starting from</span>
-                <span class="service-card__price">₹6,000</span>
+                <span class="service-card__price">₹9,999<span class="service-card__price-suffix">/-</span></span>
               </div>
 
               <ul class="service-card__features">
                 
-                <li>Custom responsive design (mobile + desktop)</li>
+                <li>Custom responsive design<br><span class="service-card__feature-detail">(mobile + desktop)</span></li>
                 
                 <li>Contact / enquiry form</li>
                 
@@ -326,7 +321,6 @@
               href="#contact"
               class="btn btn--secondary"
               data-select-service="Websites And Portfolios"
-              data-cursor="BOOK"
             >
               <span>Start Websites And Portfolios</span>
               <span class="btn__arrow" aria-hidden="true">→</span>
@@ -349,7 +343,7 @@
 
               <div class="service-card__price-wrap">
                 <span class="service-card__price-label">Starting from</span>
-                <span class="service-card__price">₹12,000</span>
+                <span class="service-card__price">₹19,999</span>
               </div>
 
               <ul class="service-card__features">
@@ -379,7 +373,6 @@
               href="#contact"
               class="btn btn--primary"
               data-select-service="Web Applications"
-              data-cursor="BOOK"
             >
               <span>Start Web Applications</span>
               <span class="btn__arrow" aria-hidden="true">→</span>
@@ -400,7 +393,7 @@
 
               <div class="service-card__price-wrap">
                 <span class="service-card__price-label">Starting from</span>
-                <span class="service-card__price">₹15,000</span>
+                <span class="service-card__price">₹30,000</span>
               </div>
 
               <ul class="service-card__features">
@@ -432,7 +425,6 @@
               href="#contact"
               class="btn btn--secondary"
               data-select-service="Android Development"
-              data-cursor="BOOK"
             >
               <span>Start Android Development</span>
               <span class="btn__arrow" aria-hidden="true">→</span>
@@ -1033,7 +1025,7 @@
 
             <div class="form-footer">
               <span class="eyebrow">Opens your email app</span>
-              <button type="submit" class="btn btn--primary" id="contact-submit" data-cursor="SEND">
+              <button type="submit" class="btn btn--primary" id="contact-submit">
                 <span>Send Project Inquiry</span>
                 <span class="btn__arrow" aria-hidden="true">↗</span>
               </button>
