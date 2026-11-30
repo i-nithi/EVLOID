@@ -44,7 +44,7 @@ export function initMorena(): void {
   }
   function resize():void{
     const w=Math.max(1,host!.clientWidth),h=Math.max(1,host!.clientHeight),aspect=w/h;
-    renderer.setSize(w,h,false);const span=Math.max(modelSize.z*1.6,modelSize.x*1.28/aspect,1);
+    renderer.setSize(w,h,false);const span=Math.max(modelSize.z*1.38,modelSize.x*1.1/aspect,1);
     camera.left=-span*aspect/2;camera.right=span*aspect/2;camera.top=span/2;camera.bottom=-span/2;camera.updateProjectionMatrix();requestRender();
   }
   function press(object:THREE.Object3D|undefined):void{
@@ -70,10 +70,15 @@ export function initMorena(): void {
   new GLTFLoader().load('/static/models/morena/morena_complete.glb',gltf=>{
     const model=gltf.scene,bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());modelSize=bounds.getSize(new THREE.Vector3());
     model.position.sub(center);pivot.add(model);
+    // A small repeatable bump map restores the subtle moulded-plastic grain in WebGL.
+    const pixels=new Uint8Array(128*128);let seed=1701;
+    for(let i=0;i<pixels.length;i++){seed=(seed*1664525+1013904223)>>>0;pixels[i]=110+(seed>>>27);}
+    const grain=new THREE.DataTexture(pixels,128,128,THREE.RedFormat);grain.wrapS=grain.wrapT=THREE.RepeatWrapping;grain.repeat.set(4,4);grain.magFilter=THREE.LinearFilter;grain.minFilter=THREE.LinearFilter;grain.needsUpdate=true;
+    model.traverse(object=>{if(!(object instanceof THREE.Mesh)||!object.geometry.attributes.uv)return;const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>{if(material instanceof THREE.MeshStandardMaterial && material.name.includes('Bone matte')){material.bumpMap=grain;material.bumpScale=.003;material.needsUpdate=true;}});});
     button=model.getObjectByName('Action_Button');pad=model.getObjectByName('Directional_Pad');graphics=model.getObjectByName('Screen_Graphics');sweep=model.getObjectByName('Radar_Sweep');wave=model.getObjectByName('Waveform');status=model.getObjectByName('Status_Indicator');
     for(const item of [button,pad])if(item)item.userData.restY=item.position.y;
     for(const name of ['Display_Surface','Display_Glass']){const object=model.getObjectByName(name);if(object instanceof THREE.Mesh){const material=(object.material as THREE.MeshStandardMaterial).clone();object.material=material;screenMaterials.push(material);}}
-    camera.position.set(-2.6,8,-1.5);camera.lookAt(0,0,0);
+    camera.position.set(-3.8,8,-1.8);camera.lookAt(0,0,0);
     loaded=true;host.classList.add('has-webgl');resize();enter();requestRender();
   },undefined,()=>{renderer.domElement.remove();renderer.dispose();});
   const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=.3;if(visible){enter();requestRender();}else if(raf){cancelAnimationFrame(raf);raf=0;}},{threshold:[0,.3,.5]});observer.observe(panel);
