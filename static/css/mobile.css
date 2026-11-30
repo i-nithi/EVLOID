@@ -18,6 +18,8 @@
   .proof-project .proof-kicker, .proof-project .proof-project__type, .proof-project .proof-status, .proof-project .proof-private { color: #d5d5da; }
   .proof-mobile-me mage { width: 100%; height: auto; max-height: none; aspect-ratio: 16/10; object-fit: cover; box-shadow: 0 16px 45px #0008; }
   .lab { padding-top: 5rem; padding-bottom: 4rem; }
+  .lab--exhibition { padding: 0; }
+  .lab--exhibition .lab-panel { width: 100%; min-width: 100%; }
   .lab h2 { font-size: clamp(2.6rem, 10vw, 5rem); }
   .lab-grid { overscroll-behavior-inline: contain; -webkit-overflow-scrolling: touch; }
   .lab-item { flex-basis: min(85%, 360px); }
