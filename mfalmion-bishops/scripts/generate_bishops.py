@@ -150,15 +150,45 @@ gold_bsdf.inputs["Roughness"].default_value = .29
 gold_bsdf.inputs["Coat Weight"].default_value = .14
 
 
-PROFILE = [
-    (.02, .47), (.05, .57), (.095, .65), (.17, .69), (.235, .69),
-    (.30, .665), (.365, .62), (.425, .615), (.485, .58), (.54, .52),
-    (.585, .52), (.64, .46), (.72, .41), (.78, .39), (.96, .355),
-    (1.20, .34), (1.55, .345), (1.85, .36), (2.12, .39),
-    (2.36, .41), (2.48, .40), (2.58, .36), (2.66, .31),
-    (2.77, .29), (2.83, .37), (2.88, .41), (2.95, .40),
-    (3.025, .34), (3.08, .29), (3.15, .29), (3.22, .255),
+BODY_CONTROL = [
+    # Thin support, thick metal-band seat, swollen sculptural pedestal.
+    (.00, .76), (.025, .86), (.075, .90), (.12, .91),
+    (.16, .92), (.27, .92), (.31, .91), (.36, .86),
+    (.40, .77), (.46, .71), (.55, .72), (.66, .79),
+    (.76, .82), (.87, .78), (.98, .67), (1.08, .59),
+    (1.16, .57), (1.22, .61),
+    # Pronounced concave waist, turning into a broad shoulder.
+    (1.34, .56), (1.54, .47), (1.78, .39), (2.05, .37),
+    (2.32, .39), (2.52, .45), (2.70, .53),
+    # Wide rounded collar and two close rings beneath the mitre.
+    (2.75, .64), (2.80, .69), (2.85, .68), (2.90, .60),
+    (2.94, .50), (2.99, .48), (3.04, .54), (3.085, .53),
+    (3.13, .46), (3.17, .43),
 ]
+
+
+def smooth_profile(points: list[tuple[float, float]], steps: int) -> list[tuple[float, float]]:
+    """Cubic Hermite interpolation of the measured axial silhouette."""
+    result = []
+    for i in range(len(points) - 1):
+        z0, r0 = points[i]
+        z1, r1 = points[i + 1]
+        before = points[max(0, i - 1)]
+        after = points[min(len(points) - 1, i + 2)]
+        m0 = (r1 - before[1]) / max(z1 - before[0], 1e-6) * (z1 - z0)
+        m1 = (after[1] - r0) / max(after[0] - z0, 1e-6) * (z1 - z0)
+        for j in range(steps):
+            t = j / steps
+            h00 = 2*t**3 - 3*t**2 + 1
+            h10 = t**3 - 2*t**2 + t
+            h01 = -2*t**3 + 3*t**2
+            h11 = t**3 - t**2
+            result.append((z0 + (z1-z0)*t, h00*r0+h10*m0+h01*r1+h11*m1))
+    result.append(points[-1])
+    return result
+
+
+PROFILE = smooth_profile(BODY_CONTROL, 3)
 
 
 def lathe(name: str, segments: int, target: bpy.types.Collection, material: bpy.types.Material) -> bpy.types.Object:
@@ -182,9 +212,14 @@ def lathe(name: str, segments: int, target: bpy.types.Collection, material: bpy.
     obj = bpy.data.objects.new(name, mesh)
     target.objects.link(obj)
     obj.data.materials.append(material)
+    obj.data.materials.append(gold)
     uv = mesh.uv_layers.new(name="Bishop UV")
     for polygon in mesh.polygons:
         polygon.use_smooth = len(polygon.vertices) == 4
+        if polygon.index < (len(PROFILE)-1)*segments:
+            ring_index = polygon.index // segments
+            if .12 <= PROFILE[ring_index][0] < .31:
+                polygon.material_index = 1
         for loop_index in polygon.loop_indices:
             vertex_index = mesh.loops[loop_index].vertex_index
             ring = vertex_index // segments
@@ -223,19 +258,57 @@ def uv_sphere(name: str, location: tuple[float, float, float], scale: tuple[floa
 
 def bishop_head(name: str, target: bpy.types.Collection, material: bpy.types.Material,
                 segments: int, rings: int) -> bpy.types.Object:
-    head = uv_sphere(name, (0, 0, 3.52), (.355, .355, .56), segments, rings, target, material)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(.005, 0, 3.57))
-    cutter = bpy.context.object
-    cutter.name = "Temporary diagonal bishop incision"
-    cutter.dimensions = (.20, 1.05, .80)
-    cutter.rotation_euler[1] = math.radians(35)
-    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    cutter_bevel = cutter.modifiers.new("Blunt rounded ends of bishop slit", "BEVEL")
-    cutter_bevel.width = .055
-    cutter_bevel.segments = 6
-    cutter_bevel.limit_method = "NONE"
-    bpy.context.view_layer.objects.active = cutter
-    bpy.ops.object.modifier_apply(modifier=cutter_bevel.name)
+    # A broad drop, gently pinched under the small finial, with a full lower cheek.
+    head_profile = smooth_profile([
+        (3.14, .43), (3.20, .48), (3.31, .53), (3.43, .56),
+        (3.57, .55), (3.71, .50), (3.84, .42), (3.96, .32),
+        (4.07, .21), (4.15, .12), (4.19, .075),
+    ], max(2, rings // 14))
+    vertices, faces = [], []
+    for z, radius in head_profile:
+        for j in range(segments):
+            a = j * math.tau / segments
+            vertices.append((radius*math.cos(a), radius*math.sin(a), z))
+    for k in range(len(head_profile)-1):
+        for j in range(segments):
+            n = (j+1) % segments
+            faces.append((k*segments+j, k*segments+n, (k+1)*segments+n, (k+1)*segments+j))
+    faces.extend((tuple(reversed(range(segments))),
+                  tuple((len(head_profile)-1)*segments+j for j in range(segments))))
+    mesh = bpy.data.meshes.new(name + " sculpted drop mesh")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.update()
+    head = bpy.data.objects.new(name, mesh)
+    target.objects.link(head)
+    head.data.materials.append(material)
+    for polygon in mesh.polygons:
+        polygon.use_smooth = len(polygon.vertices) == 4
+    # Rounded capsule cutter in the X/Z plane, extruded through the mitre.
+    # Its smooth terminals avoid the previous rectangular punched-through look.
+    angle = math.radians(35)
+    ux, uz = math.sin(angle), math.cos(angle)
+    vx, vz = uz, -ux
+    length, radius, center_z = .57, .105, 3.65
+    outline = []
+    for k in range(13):
+        a = -math.pi/2 + math.pi*k/12
+        along = length/2 + radius*math.cos(a)
+        across = radius*math.sin(a)
+        outline.append((along*ux+across*vx, center_z+along*uz+across*vz))
+    for k in range(13):
+        a = math.pi/2 + math.pi*k/12
+        along = -length/2 + radius*math.cos(a)
+        across = radius*math.sin(a)
+        outline.append((along*ux+across*vx, center_z+along*uz+across*vz))
+    cutter_vertices = [(x,y,z) for y in (-.85,.05) for x,z in outline]
+    count = len(outline)
+    cutter_faces = [tuple(reversed(range(count))), tuple(range(count,2*count))]
+    cutter_faces += [(j,(j+1)%count,(j+1)%count+count,j+count) for j in range(count)]
+    cutter_mesh = bpy.data.meshes.new("Smooth bishop channel cutter")
+    cutter_mesh.from_pydata(cutter_vertices, [], cutter_faces)
+    cutter_mesh.update()
+    cutter = bpy.data.objects.new("Temporary rounded bishop incision", cutter_mesh)
+    target.objects.link(cutter)
     boolean = head.modifiers.new("Real diagonal incision", "BOOLEAN")
     boolean.operation = "DIFFERENCE"
     boolean.solver = "EXACT"
@@ -246,7 +319,7 @@ def bishop_head(name: str, target: bpy.types.Collection, material: bpy.types.Mat
     bpy.ops.object.modifier_apply(modifier=boolean.name)
     bpy.data.objects.remove(cutter, do_unlink=True)
     bevel = head.modifiers.new("Polished incision bevel", "BEVEL")
-    bevel.width = .012
+    bevel.width = .018
     bevel.segments = 3
     bevel.limit_method = "ANGLE"
     bevel.angle_limit = math.radians(28)
@@ -281,15 +354,14 @@ def build_bishop(name: str, material: bpy.types.Material, target: bpy.types.Coll
     parts = [
         lathe(name + " | turned stone body", segments, target, material),
         bishop_head(name + " | incised mitre", target, material, head_segments, head_rings),
-        uv_sphere(name + " | finial", (0, 0, 4.115), (.115, .115, .115),
+        uv_sphere(name + " | finial", (0, 0, 4.25), (.105, .105, .105),
                   max(24, head_segments // 2), max(16, head_rings // 2), target, gold),
     ]
     for label, z, radius, thickness in (
-        ("lower base inlay", .20, .694, .019),
-        ("base crown inlay", .48, .574, .014),
-        ("body foot inlay", .62, .48, .010),
-        ("upper collar inlay", 2.86, .406, .014),
-        ("mitre collar inlay", 3.07, .309, .011),
+        ("lower base inlay", .12, .925, .012),
+        ("base crown inlay", 1.14, .584, .010),
+        ("upper collar inlay", 2.82, .692, .012),
+        ("mitre collar inlay", 3.055, .535, .009),
     ):
         parts.append(torus(name + " | " + label, z, radius, thickness, target,
                            max(48, segments // 2)))
@@ -300,8 +372,8 @@ def build_bishop(name: str, material: bpy.types.Material, target: bpy.types.Coll
 
 ivory_high = build_bishop("Mfalmion_Bishop_Ivory | studio", ivory_stone, high_collection, 256, 96, 64)
 obsidian_high = build_bishop("Mfalmion_Bishop_Obsidian | studio", obsidian_stone, high_collection, 256, 96, 64)
-ivory_web = build_bishop("Mfalmion_Bishop_Ivory", ivory_stone, web_collection, 112, 48, 32)
-obsidian_web = build_bishop("Mfalmion_Bishop_Obsidian", obsidian_stone, web_collection, 112, 48, 32)
+ivory_web = build_bishop("Mfalmion_Bishop_Ivory", ivory_stone, web_collection, 88, 40, 28)
+obsidian_web = build_bishop("Mfalmion_Bishop_Obsidian", obsidian_stone, web_collection, 88, 40, 28)
 
 
 def pair_pose(white: bpy.types.Object, black: bpy.types.Object) -> None:
@@ -343,8 +415,8 @@ def area(name: str, location: tuple[float, float, float], target: tuple[float, f
     point(obj, target)
 
 
-area("Large softbox | front key", (0, -5.2, 7.0), (0, 0, 2.1), 370, (1.0, .94, .88), 5.6, 3.5)
-area("Ivory side softbox", (-4.8, -2.3, 4.9), (-1.8, 0, 2.1), 240, (1.0, .96, .9), 2.5, 4.0)
+area("Large softbox | front key", (0, -5.2, 7.0), (0, 0, 2.1), 330, (1.0, .94, .88), 5.6, 3.5)
+area("Ivory side softbox", (-4.8, -2.3, 4.9), (-1.8, 0, 2.1), 180, (1.0, .96, .9), 2.5, 4.0)
 area("Obsidian broad fill", (4.7, -2.5, 4.4), (1.8, 0, 2.2), 380, (1.0, .97, .91), 3.2, 4.2)
 area("Champagne upper rim", (0, 3.0, 6.2), (0, 0, 2.4), 470, (1.0, .79, .56), 4.4, 1.2)
 area("Obsidian edge strip", (4.0, 1.4, 2.5), (1.8, 0, 2.0), 310, (1.0, .90, .76), 1.0, 4.5)
