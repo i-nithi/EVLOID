@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {createHeroEther} from './heroEther';
 
 export interface PromiseHeroController {ready:Promise<boolean>;start():void;setScrollProgress(value:number):void;dispose():void;}
 
@@ -12,6 +13,9 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
   const pmrem=new THREE.PMREMGenerator(renderer), room=new RoomEnvironment();const environment=pmrem.fromScene(room,.07).texture;scene.environment=environment;room.dispose();pmrem.dispose();
   scene.add(new THREE.HemisphereLight(0xffffff,0x777777,1.1));
   for(const [position,power] of [[[-3,5,4],2.5],[[4,2,3],1.15],[[0,3,-5],2]] as [number[],number][]){const light=new THREE.DirectionalLight(0xffffff,power);light.position.set(position[0],position[1],position[2]);if(power===2.5){light.castShadow=true;light.shadow.mapSize.set(512,512);light.shadow.camera.left=-5;light.shadow.camera.right=5;light.shadow.camera.top=5;light.shadow.camera.bottom=-5;light.shadow.camera.far=18;light.shadow.bias=-.0007;light.shadow.normalBias=.008;}scene.add(light);}
+  const deviceMemory=(navigator as Navigator & {deviceMemory?:number}).deviceMemory;
+  const allowEther=!reduced&&matchMedia('(hover: hover) and (pointer: fine)').matches&&(navigator.hardwareConcurrency||4)>=4&&(deviceMemory===undefined||deviceMemory>=4);
+  const ether=allowEther?createHeroEther(scene,camera,renderer,hero):null;
   const pivot=new THREE.Group(),typePivot=new THREE.Group();scene.add(pivot,typePivot);
   // Letter meshes are authored in Blender's XY plane and imported as XZ by glTF.
   const typePlane=new THREE.Group();typePlane.rotation.x=Math.PI/2;typePivot.add(typePlane);typePivot.quaternion.copy(camera.quaternion);
@@ -36,14 +40,15 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
     // Move the two physical sculptures together; never separate the hands.
     pivot.rotation.y=currentX;pivot.rotation.x=currentY;
     typePivot.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(currentY*.35,.075+currentX,0)));
+    const etherActive=ether?.update(delta,time)||false;
     renderer.render(scene,camera);
-    if(animating||Math.abs(targetX-currentX)>.0002||Math.abs(targetY-currentY)>.0002)requestRender();else last=0;
+    if(etherActive||animating||Math.abs(targetX-currentX)>.0002||Math.abs(targetY-currentY)>.0002)requestRender();else last=0;
   }
   function resize():void{
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),aspect=w/h;
     renderer.setPixelRatio(Math.min(devicePixelRatio||1,w<700?1.2:1.5));renderer.setSize(w,h,false);
     const viewWidth=w<600?1.7:w<950?2.4:Math.max(3,w/480),height=viewWidth/aspect;
-    camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=height/2;camera.bottom=-height/2;camera.updateProjectionMatrix();
+    camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=height/2;camera.bottom=-height/2;camera.updateProjectionMatrix();ether?.resize(w,h,viewWidth,height);
     const sculptY=w<600?.365:w<950?.445:.54;
     pivot.position.copy(up).multiplyScalar((.5-sculptY)*height);
     if(typeModel){
@@ -71,15 +76,15 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
     // Center in the imported model's own coordinates before orienting its plane.
     const box=new THREE.Box3().setFromObject(typeModel);const center=box.getCenter(new THREE.Vector3());
     typeModel.userData.intrinsicWidth=box.max.x-box.min.x;typeModel.position.sub(center);typePlane.add(typeModel);
-    typeModel.traverse(o=>{if(o instanceof THREE.Mesh&&o.name.startsWith('Plate_')){const index=Number(o.name.split('_').at(-1))||1;plates.push({mesh:o,rest:o.position.clone(),offset:(index-1)*.022});const materials=Array.isArray(o.material)?o.material:[o.material];o.material=materials.map(material=>material instanceof THREE.MeshStandardMaterial&&material.metalness<.5?new THREE.MeshBasicMaterial({color:0x252525,toneMapped:false}):material);if(!Array.isArray((o as THREE.Mesh).geometry.groups)||o.geometry.groups.length===0)o.material=(o.material as THREE.Material[])[0];}});
+    typeModel.traverse(o=>{if(o instanceof THREE.Mesh&&o.name.startsWith('Plate_')){const index=Number(o.name.split('_').at(-1))||1;plates.push({mesh:o,rest:o.position.clone(),offset:(index-1)*.022});const materials=Array.isArray(o.material)?o.material:[o.material];o.material=materials.map(material=>material instanceof THREE.MeshStandardMaterial&&material.metalness<.5?new THREE.MeshBasicMaterial({color:0x1c362d,toneMapped:false}):material);if(!Array.isArray((o as THREE.Mesh).geometry.groups)||o.geometry.groups.length===0)o.material=(o.material as THREE.Material[])[0];}});
     resize();resolve(plates.length>0);
   },undefined,()=>resolve(false)));
   const ready=Promise.all([handsReady,typeReady]).then(([hands,type])=>{if(hands&&type)hero.classList.add('has-architecture');if(pending)start();return hands;});
   const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible){last=0;requestRender();}else if(frame){cancelAnimationFrame(frame);frame=0;last=0;}},{threshold:0});observer.observe(hero);
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas);resize();
   const onVisibility=()=>{if(!document.hidden){last=0;requestRender();}else if(frame){cancelAnimationFrame(frame);frame=0;last=0;}};document.addEventListener('visibilitychange',onVisibility);
-  const onMove=(event:PointerEvent)=>{if(reduced||animating||event.pointerType!=='mouse')return;const b=hero.getBoundingClientRect();targetX=THREE.MathUtils.clamp(((event.clientX-b.left)/b.width-.5)*.035,-.0175,.0175);targetY=THREE.MathUtils.clamp(((event.clientY-b.top)/b.height-.5)*.035,-.0175,.0175);requestRender();};
-  const onLeave=()=>{targetX=0;targetY=0;requestRender();};hero.addEventListener('pointermove',onMove,{passive:true});hero.addEventListener('pointerleave',onLeave);
+  const onMove=(event:PointerEvent)=>{if(reduced||event.pointerType!=='mouse')return;const b=hero.getBoundingClientRect();ether?.move(event,b);if(!animating){targetX=THREE.MathUtils.clamp(((event.clientX-b.left)/b.width-.5)*.035,-.0175,.0175);targetY=THREE.MathUtils.clamp(((event.clientY-b.top)/b.height-.5)*.035,-.0175,.0175);}requestRender();};
+  const onLeave=()=>{ether?.leave();targetX=0;targetY=0;requestRender();};hero.addEventListener('pointermove',onMove,{passive:true});hero.addEventListener('pointerleave',onLeave);
   function start():void{if(reduced||started)return;if(!model||!mixer){pending=true;return;}started=true;pending=false;elapsed=0;handsStarted=false;model.visible=false;animating=true;last=0;requestRender();}
-  return {ready,start,setScrollProgress(){},dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);observer.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);hero.removeEventListener('pointermove',onMove);hero.removeEventListener('pointerleave',onLeave);for(const group of [model,typeModel])group?.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());}});environment.dispose();renderer.dispose();}};
+  return {ready,start,setScrollProgress(){},dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);observer.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);hero.removeEventListener('pointermove',onMove);hero.removeEventListener('pointerleave',onLeave);for(const group of [model,typeModel])group?.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());}});ether?.dispose();environment.dispose();renderer.dispose();}};
 }

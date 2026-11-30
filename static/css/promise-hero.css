@@ -57,3 +57,10 @@
 .hero.promise-webgl-unavailable .hero__wordmark{visibility:hidden}
 
 @media(min-width:1800px){.hero__eyebrow{top:12%}}
+
+/* Renaissance Forest accents retain the existing limestone composition. */
+.hero__wordmark{color:#1c362d}
+.hero__tagline .hero__accent{color:#1c362d}
+.hero .hero-btn--primary,.hero .hero-btn--primary:hover{background:#1c362d;border-color:#1c362d;color:#e8e4dc}
+.hero.promise-webgl-unavailable .hero__wordmark-fallback{display:none}
+.hero.promise-webgl-unavailable .hero__wordmark{visibility:visible}
