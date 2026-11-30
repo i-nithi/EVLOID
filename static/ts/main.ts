@@ -350,6 +350,30 @@ function initFounderTabs(): void {
 }
 
 function initServicesAndContactForm(): void {
+  const serviceMobile = window.matchMedia("(max-width: 640px)");
+  const serviceToggles = Array.from(document.querySelectorAll<HTMLButtonElement>(".service-card__toggle"));
+  const setServiceExpanded = (toggle: HTMLButtonElement, expanded: boolean): void => {
+    toggle.setAttribute("aria-expanded", String(expanded));
+    for (const id of (toggle.getAttribute("aria-controls") || "").split(" ")) {
+      const detail = document.getElementById(id);
+      if (detail) detail.hidden = !expanded;
+    }
+  };
+  const syncServiceCards = (): void => {
+    for (const toggle of serviceToggles) {
+      toggle.closest(".service-card")?.classList.toggle("service-card--collapsible", serviceMobile.matches);
+      setServiceExpanded(toggle, !serviceMobile.matches);
+    }
+  };
+  for (const toggle of serviceToggles) {
+    toggle.addEventListener("click", () => {
+      const shouldExpand = toggle.getAttribute("aria-expanded") !== "true";
+      for (const other of serviceToggles) setServiceExpanded(other, other === toggle && shouldExpand);
+    });
+  }
+  syncServiceCards();
+  serviceMobile.addEventListener("change", syncServiceCards);
+
   const form = document.getElementById("contact-form") as HTMLFormElement | null;
   const nameInput = document.getElementById("contact-name") as HTMLInputElement | null;
   const emailInput = document.getElementById("contact-email") as HTMLInputElement | null;
