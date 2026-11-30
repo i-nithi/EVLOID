@@ -10,13 +10,13 @@
 - Contents: paired arm mesh and a 50-bone rig, as well as an FBX and a sample animation.
 - Status: downloaded for inspection only. The mesh has 4,103 vertices across both arms. It has not been approved for the requested close-up anatomical finish or used in a final sculpture.
 
-## Higher-detail candidate: Hands Rigged
+## Source used: Hands Rigged
 
 - Author: SparrowHawk
 - Source: https://blendswap.com/blend/22269
 - Licence: CC0, as stated on the asset page.
 - Attribution: not required.
-- Status: download page requires signing in. The actual geometry, forearm extent and posing quality have not been inspected or verified.
+- Status: downloaded by the user and inspected. The archive includes the original CC0 licence notice. Both hands have separate 26-bone rigs and a three-level multiresolution sculpt; forearm geometry was extended from the original mesh boundaries.
 
 ## Excluded candidate: Anatomically Accurate Rigged Hand Model for XR
 
