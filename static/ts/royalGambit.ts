@@ -53,7 +53,7 @@ export function initRoyalGambit(): void {
     const width = Math.max(1, host.clientWidth);
     const height = Math.max(1, host.clientHeight);
     const aspect = width / height;
-    const span = Math.max(5.45, 7.4 / aspect);
+    const span = Math.max(6, 8 / aspect);
     camera.left = -span * aspect / 2;
     camera.right = span * aspect / 2;
     camera.top = span / 2;
@@ -135,10 +135,10 @@ export function initRoyalGambit(): void {
     environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
     scene.environment = environment;
     pmrem.dispose();
-    scene.add(new THREE.AmbientLight(0xffffff, .85));
-    const key = new THREE.DirectionalLight(0xfff3e9, 2.1); key.position.set(-3, 5, 7); scene.add(key);
-    const fill = new THREE.DirectionalLight(0xffe3be, 1.75); fill.position.set(4, 2, 5); scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xc6a477, 2.4); rim.position.set(1, 5, -4); scene.add(rim);
+    scene.add(new THREE.AmbientLight(0xffffff, .12));
+    const key = new THREE.DirectionalLight(0xfff3e9, 1.9); key.position.set(-4, 5, 7); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xffe3be, .45); fill.position.set(4, 2, 5); scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xc6a477, 2.35); rim.position.set(1, 5, -4); scene.add(rim);
     const loader = new GLTFLoader();
     Promise.all([
       loader.loadAsync('/static/models/mfalmion/bishop_ivory.glb'),
@@ -149,7 +149,17 @@ export function initRoyalGambit(): void {
       obsidian = obsidianFile.scene;
       for (const model of [ivory, obsidian]) {
         model.traverse(object => {
-          if (object instanceof THREE.Mesh) {object.frustumCulled = false;}
+          if (object instanceof THREE.Mesh) {
+            object.frustumCulled = false;
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            for (const material of materials) {
+              if (model !== ivory || !(material instanceof THREE.MeshStandardMaterial) || !material.name.startsWith('Royal ivory')) continue;
+              material.envMapIntensity = .28;
+              material.color.set('#e2d0bb');
+              material.roughness = .22;
+              material.needsUpdate = true;
+            }
+          }
         });
         scene.add(model);
       }
