@@ -46,4 +46,14 @@
  .hero .hero-btn{font-size:.73rem;min-height:43px}
  .hero .hero-btn--primary{padding:12px 14px}
 }
-@media(max-height:700px) and (min-width:901px){.hero__eyebrow{top:17%}.hero__wordmark-mask{top:25%}.hero__stage{top:28%;height:48%}.hero__promise-message{top:68%}.hero__lower{bottom:35px}}
+@media(max-height:700px) and (min-width:901px){.hero__eyebrow{top:17%}.hero__wordmark-mask{top:25%}.hero__stage{top:28%;height:48%}.hero__promise-message{top:74%}.hero__lower{bottom:35px}}
+
+/* The two sculptures share a full-hero transparent WebGL stage. */
+.hero .hero__stage{inset:0;width:100%;height:100%}
+.hero.has-architecture .hero__wordmark{visibility:hidden}
+
+.hero__wordmark-fallback{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.hero.promise-webgl-unavailable .hero__wordmark-fallback{display:block}
+.hero.promise-webgl-unavailable .hero__wordmark{visibility:hidden}
+
+@media(min-width:1800px){.hero__eyebrow{top:12%}}

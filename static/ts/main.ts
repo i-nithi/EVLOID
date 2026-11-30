@@ -47,7 +47,7 @@ function initHeroAndIntroExperience(): void {
   if(!hero)return;
   const reduced=prefersReducedMotion();
   let sculpture:PromiseHeroController|null=null;
-  if(canvas){try{sculpture=initPromiseHero(canvas,hero,reduced);}catch{canvas.style.display='none';}}
+  if(canvas){try{sculpture=initPromiseHero(canvas,hero,reduced);}catch{canvas.style.display='none';hero.classList.add('promise-webgl-unavailable');}}
   heroSculptureController=sculpture;
   const wordmark=hero.querySelector<HTMLElement>('.hero__wordmark');
   const stage=hero.querySelector<HTMLElement>('.hero__stage');
@@ -71,8 +71,8 @@ function initHeroAndIntroExperience(): void {
     if(eyebrow)tl.to(eyebrow,{opacity:1,y:0,duration:.6},0);
     if(masthead)tl.to(masthead,{opacity:1,y:0,duration:.6,clearProps:'transform'},.2);
     if(wordmark)tl.to(wordmark,{yPercent:0,duration:.9},.4);
-    if(stage)tl.to(stage,{opacity:1,duration:.55},1.15);
-    tl.call(()=>sculpture?.start(),[],1.15);
+    if(stage)tl.to(stage,{opacity:1,duration:.5},.4);
+    tl.call(()=>sculpture?.start(),[],.4);
     if(tagline)tl.to(tagline,{yPercent:0,opacity:1,duration:.65},4.05);
     if(divider)tl.to(divider,{scaleX:1,duration:.6},4.35);
     if(lower)tl.to(lower,{opacity:1,y:0,duration:.65},4.5);

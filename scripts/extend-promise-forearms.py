@@ -1,6 +1,6 @@
 """Refine and extend the existing Promise GLB without altering its rig or clips.
 
-Cross-sectional changes taper off through the palm, leaving the fingers intact.
+Cross-sectional changes taper smoothly from the hands into the forearms.
 The original Blender export remains untouched. Run from the repository root.
 """
 import json
@@ -58,6 +58,17 @@ for mesh in document['meshes']:
         scale_y, scale_z = 1 + strength * .65, 1 + strength
         y = center_y + (y - center_y) * scale_y
         z = center_z + (z - center_z) * scale_z
+        # Widen the hands by 15% in the camera's vertical plane, without
+        # lengthening the fingers or changing the hand-to-hand placement.
+        # Blend the adjustment back into the existing forearm refinement.
+        distance = -x if left else x
+        blend = max(0.0, min(1.0, (.9 - distance) / .3))
+        blend = blend * blend * (3 - 2 * blend)
+        widen = .15 * blend
+        camera_up_y, camera_up_z = .681, -.732
+        across = (y - center_y) * camera_up_y + (z - center_z) * camera_up_z
+        y += across * widen * camera_up_y
+        z += across * widen * camera_up_z
         if (left and x < threshold) or (not left and x > threshold):
             x = threshold + (x - threshold) * factor
         struct.pack_into('<fff', binary, position, x, y, z)
@@ -69,6 +80,10 @@ for mesh in document['meshes']:
         nx, ny, nz = struct.unpack_from('<fff', binary, npos)
         ny /= scale_y
         nz /= scale_z
+        normal_across = ny * camera_up_y + nz * camera_up_z
+        normal_adjustment = normal_across * widen / (1 + widen)
+        ny -= normal_adjustment * camera_up_y
+        nz -= normal_adjustment * camera_up_z
         length = math.sqrt(nx * nx + ny * ny + nz * nz) or 1
         struct.pack_into('<fff', binary, npos, nx / length, ny / length, nz / length)
     accessor['min'], accessor['max'] = bounds_min, bounds_max
