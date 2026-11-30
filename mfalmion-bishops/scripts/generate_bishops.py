@@ -151,9 +151,9 @@ gold_bsdf.inputs["Coat Weight"].default_value = .14
 
 
 PROFILE = [
-    (.02, .47), (.045, .57), (.075, .65), (.13, .69), (.18, .69),
-    (.24, .665), (.30, .62), (.36, .615), (.42, .58), (.48, .52),
-    (.52, .52), (.58, .46), (.68, .41), (.78, .39), (.96, .355),
+    (.02, .47), (.05, .57), (.095, .65), (.17, .69), (.235, .69),
+    (.30, .665), (.365, .62), (.425, .615), (.485, .58), (.54, .52),
+    (.585, .52), (.64, .46), (.72, .41), (.78, .39), (.96, .355),
     (1.20, .34), (1.55, .345), (1.85, .36), (2.12, .39),
     (2.36, .41), (2.48, .40), (2.58, .36), (2.66, .31),
     (2.77, .29), (2.83, .37), (2.88, .41), (2.95, .40),
@@ -227,9 +227,15 @@ def bishop_head(name: str, target: bpy.types.Collection, material: bpy.types.Mat
     bpy.ops.mesh.primitive_cube_add(size=1, location=(.005, 0, 3.57))
     cutter = bpy.context.object
     cutter.name = "Temporary diagonal bishop incision"
-    cutter.dimensions = (.14, 1.05, .77)
+    cutter.dimensions = (.20, 1.05, .80)
     cutter.rotation_euler[1] = math.radians(35)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    cutter_bevel = cutter.modifiers.new("Blunt rounded ends of bishop slit", "BEVEL")
+    cutter_bevel.width = .055
+    cutter_bevel.segments = 6
+    cutter_bevel.limit_method = "NONE"
+    bpy.context.view_layer.objects.active = cutter
+    bpy.ops.object.modifier_apply(modifier=cutter_bevel.name)
     boolean = head.modifiers.new("Real diagonal incision", "BOOLEAN")
     boolean.operation = "DIFFERENCE"
     boolean.solver = "EXACT"
@@ -279,9 +285,9 @@ def build_bishop(name: str, material: bpy.types.Material, target: bpy.types.Coll
                   max(24, head_segments // 2), max(16, head_rings // 2), target, gold),
     ]
     for label, z, radius, thickness in (
-        ("lower base inlay", .15, .694, .017),
-        ("base crown inlay", .42, .574, .012),
-        ("body foot inlay", .56, .48, .009),
+        ("lower base inlay", .20, .694, .019),
+        ("base crown inlay", .48, .574, .014),
+        ("body foot inlay", .62, .48, .010),
         ("upper collar inlay", 2.86, .406, .014),
         ("mitre collar inlay", 3.07, .309, .011),
     ):
