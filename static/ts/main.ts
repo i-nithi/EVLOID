@@ -7,6 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { initHeroSculpture, type HeroSculptureController } from "./heroSculpture";
 import { initRoyalGambit } from "./royalGambit";
 import { initDsaArchitecture } from "./dsaArchitecture";
+import { initLiquidNav } from "./liquidNav";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -336,6 +337,7 @@ function initMobileMenu(): void {
     toggle.setAttribute("aria-expanded", String(open));
     drawer.setAttribute("aria-hidden", String(!open));
     drawer.classList.toggle("is-open", open);
+    drawer.inert = !open;
     document.body.style.overflow = open ? "hidden" : "";
   };
 
@@ -860,3 +862,4 @@ function initEngineeringLab(): void {
 document.addEventListener('DOMContentLoaded', initEngineeringLab);
 document.addEventListener('DOMContentLoaded', initRoyalGambit);
 document.addEventListener('DOMContentLoaded', initDsaArchitecture);
+document.addEventListener('DOMContentLoaded', initLiquidNav);

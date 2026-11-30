@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="/static/css/lab-exhibition.css" />
   <link rel="stylesheet" href="/static/css/gambit.css" />
   <link rel="stylesheet" href="/static/css/dsa.css" />
+  <link rel="stylesheet" href="/static/css/liquid-nav.css" />
   <script>
     document.documentElement.classList.add("js-enhanced");
     try {
@@ -67,6 +68,7 @@
 
   <!-- Minimal Studio Masthead -->
   <header class="masthead" id="masthead">
+    <div class="masthead__glass" aria-hidden="true"><span class="masthead__ripple"></span></div>
     <div class="masthead__inner">
       <a href="#hero" class="brand-mark" data-magnetic>
         <img
@@ -80,6 +82,7 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary navigation">
+        <span class="nav-droplet" aria-hidden="true"></span>
         <a href="#services" data-nav-link><span>Services</span></a>
         <a href="#work" data-nav-link><span>Proof of Work</span></a>
         <a href="#capabilities" data-nav-link><span>Stack</span></a>
@@ -90,7 +93,6 @@
       <div class="masthead__actions">
         <span class="availability-indicator" title="Accepting new client projects">
           <span class="availability-indicator__dot" aria-hidden="true"></span>
-          <span class="availability-indicator__label">Available</span>
         </span>
         <a href="#contact" class="nav-cta" data-magnetic>
           <span>Start a project</span>
@@ -112,7 +114,7 @@
   </header>
 
   <!-- Mobile Navigation Overlay -->
-  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true" inert>
     <nav aria-label="Mobile navigation">
       <ul class="mobile-drawer__list">
         <li><a href="#services" data-drawer-link>Services &amp; Pricing <span>01</span></a></li>
