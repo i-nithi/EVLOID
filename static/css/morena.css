@@ -1,0 +1,17 @@
+/* Morena MK-01 exhibition. */
+.lab--exhibition .lab-panel--morena{background:#e86826;color:#292925}
+.lab--exhibition .lab-panel--morena::before{display:none}
+.lab-panel--morena .morena-topline{position:absolute;z-index:2;top:clamp(82px,10vh,112px);left:6%;right:6%;display:flex;justify-content:space-between;gap:12px;color:#292925;font:500 clamp(8px,.65vw,10px)/1.4 'IBM Plex Mono',monospace;letter-spacing:.12em}
+.lab-panel--morena .morena-title-mask{position:absolute;top:16%;left:5%;right:5%;text-align:center;overflow:hidden}
+.lab-panel--morena .morena-title-mask h3{margin:0;color:#292925;font:700 clamp(3rem,8vw,8rem)/1 'IBM Plex Mono',monospace;letter-spacing:-.075em;white-space:nowrap}
+.lab-panel--morena .morena-product{position:absolute;top:29%;left:5%;right:5%;height:35%;}
+.lab-panel--morena .morena-product canvas,.lab-panel--morena .morena-fallback{display:block;position:absolute;inset:0;width:100%;height:100%}
+.lab-panel--morena .morena-fallback{object-fit:contain}.lab-panel--morena .morena-product.has-webgl .morena-fallback{display:none}
+.lab-panel--morena .morena-caption{position:absolute;top:65%;left:5%;right:5%;text-align:center}
+.lab-panel--morena .morena-tagline-mask{overflow:hidden;padding:3px 0}.lab-panel--morena .morena-tagline{margin:0;color:#292925;font:700 clamp(10px,.85vw,13px)/1.3 'IBM Plex Mono',monospace;letter-spacing:.17em;white-space:nowrap}
+.lab-panel--morena .morena-divider{width:70px;height:1px;background:#292925;transform-origin:center;margin:clamp(10px,1.6vh,18px) auto 0}
+.lab-panel--morena .morena-info{position:absolute;left:6%;right:6%;bottom:clamp(75px,9vh,110px);border-top:1px solid rgba(41,41,37,.55);display:flex;align-items:end;justify-content:space-between;gap:20px;padding-top:clamp(14px,2vh,22px)}
+.lab-panel--morena .morena-info>div{max-width:70%}.lab-panel--morena .morena-info p{margin:0;color:#292925;font:400 clamp(11px,.85vw,14px)/1.5 Manrope,sans-serif}.lab-panel--morena .morena-info .morena-tech{margin-top:14px;font:500 clamp(8px,.6vw,10px)/1.4 'IBM Plex Mono',monospace;letter-spacing:.06em}
+.lab-panel--morena .morena-info a{flex:none;color:#292925;text-decoration:none;border-bottom:1px solid #292925;padding-bottom:7px;font:600 clamp(10px,.8vw,13px)/1.3 Manrope,sans-serif;white-space:nowrap}.lab-panel--morena .morena-info a span{margin-left:10px}
+@media(max-width:900px){.lab-panel--morena .morena-topline{top:70px}.lab-panel--morena .morena-title-mask{top:17%}.lab-panel--morena .morena-product{top:28%;height:33%}.lab-panel--morena .morena-caption{top:62%}.lab-panel--morena .morena-info{bottom:9%}}
+@media(max-width:600px){.lab-panel--morena .morena-topline{top:8%}.lab-panel--morena .morena-title-mask{top:16%}.lab-panel--morena .morena-title-mask h3{font-size:clamp(3rem,13vw,5.5rem)}.lab-panel--morena .morena-product{top:27%;height:32%}.lab-panel--morena .morena-caption{top:60%}.lab-panel--morena .morena-info{bottom:9%;display:block}.lab-panel--morena .morena-info>div{max-width:none}.lab-panel--morena .morena-info a{display:inline-block;margin-top:14px}}

@@ -8,6 +8,7 @@ import { initHeroSculpture, type HeroSculptureController } from "./heroSculpture
 import { initRoyalGambit } from "./royalGambit";
 import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
+import { initMorena } from "./morena";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -863,3 +864,4 @@ document.addEventListener('DOMContentLoaded', initEngineeringLab);
 document.addEventListener('DOMContentLoaded', initRoyalGambit);
 document.addEventListener('DOMContentLoaded', initDsaArchitecture);
 document.addEventListener('DOMContentLoaded', initLiquidNav);
+document.addEventListener('DOMContentLoaded', initMorena);
