@@ -629,10 +629,16 @@ function initProofOfWork(): void {
         y: 0, clipPath: 'inset(0 0 0% 0)', ease: 'none',
         scrollTrigger: { trigger: stage, start: 'top 92%', end: 'top 65%', scrub: true },
       });
-      section.querySelectorAll<HTMLElement>('.proof-mobile-image').forEach((image) => {
-        gsap.fromTo(image, { y: 24, opacity: .75 }, {
+      section.querySelectorAll<HTMLElement>('.proof-project').forEach((project) => {
+        const image = project.querySelector<HTMLElement>('.proof-mobile-image');
+        const copy = project.querySelector<HTMLElement>('.proof-project__right');
+        if (image) gsap.fromTo(image, { y: 28, scale: .96, opacity: .72 }, {
+          y: 0, scale: 1, opacity: 1, ease: 'none',
+          scrollTrigger: { trigger: image, start: 'top 96%', end: 'top 53%', scrub: true },
+        });
+        if (copy) gsap.fromTo(copy, { y: 22, opacity: .65 }, {
           y: 0, opacity: 1, ease: 'none',
-          scrollTrigger: { trigger: image, start: 'top 95%', end: 'top 55%', scrub: true },
+          scrollTrigger: { trigger: copy, start: 'top 98%', end: 'top 68%', scrub: true },
         });
       });
     }, section);
@@ -807,6 +813,36 @@ function initEngineeringLab(): void {
       gsap.set([track, ...scenes, ...introWords, ...links], {clearProps: 'transform,clipPath'});
       progress.style.removeProperty('transform');
       if (indicator) indicator.textContent = '01 / 02';
+    };
+  });
+  // Phones get one complete room per screen, driven by the same vertical scroll
+  // gesture as desktop. Short screens retain the naturally scrollable layout.
+  mm.add('(max-width: 900px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)', () => {
+    const panels = gsap.utils.toArray<HTMLElement>('.lab-panel', lab);
+    const indicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
+    lab.classList.add('is-mobile-cinematic');
+    const movement = gsap.to(track, {
+      x: () => -(track.scrollWidth - viewport.clientWidth),
+      ease: 'none',
+      scrollTrigger: {
+        trigger: viewport, start: 'top top',
+        end: () => `+=${window.innerHeight * (panels.length - 1)}`,
+        pin: true, scrub: .45, anticipatePin: 1, invalidateOnRefresh: true,
+        onUpdate(self) {
+          const room = Math.min(panels.length - 1, Math.round(self.progress * (panels.length - 1)));
+          if (indicator) indicator.textContent = `${String(room + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
+          lab.classList.toggle('mobile-room-light', room >= 2);
+          progress.style.transform = `scaleX(${.25 + self.progress * .75})`;
+        },
+      },
+    });
+    ScrollTrigger.refresh();
+    return () => {
+      movement.scrollTrigger?.kill(); movement.kill();
+      gsap.set(track, {clearProps: 'transform'});
+      progress.style.removeProperty('transform');
+      if (indicator) indicator.textContent = '01 / 02';
+      lab.classList.remove('is-mobile-cinematic', 'mobile-room-light');
     };
   });
   mm.add('(prefers-reduced-motion: no-preference)', () => {
