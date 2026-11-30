@@ -4,7 +4,7 @@
 
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { initHeroSculpture, type HeroSculptureController } from "./heroSculpture";
+import { initPromiseHero, type PromiseHeroController } from "./promiseHero";
 import { initRoyalGambit } from "./royalGambit";
 import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
@@ -31,204 +31,69 @@ const PROJECT_DISPLAY_NAMES: Record<string, string> = {
 const prefersReducedMotion = (): boolean =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-let heroSculptureController: HeroSculptureController | null = null;
+let heroSculptureController: PromiseHeroController | null = null;
 
 /**
  * Coordinates the optional first-visit intro video handoff, WebGL sculpture
  * materialization, staggered masked headline reveal, and scroll exit.
  */
 function initHeroAndIntroExperience(): void {
-  const root = document.documentElement;
-  const splash = document.getElementById("intro-splash");
-  const video = document.getElementById("intro-video") as HTMLVideoElement | null;
-  const hero = document.getElementById("hero");
-  const heroCanvas = document.getElementById("hero-canvas") as HTMLCanvasElement | null;
-  const masthead = document.getElementById("masthead");
-  const heroScroll = document.getElementById("hero-scroll");
-  const headlineLines = Array.from(document.querySelectorAll<HTMLElement>(".hero__line-inner"));
-  const staggerEls = Array.from(document.querySelectorAll<HTMLElement>("[data-hero-stagger]"));
-
-  const reduced = prefersReducedMotion();
-
-  // Initialize WebGL sculpture immediately so it is ready before the video ends
-  let sculpture: HeroSculptureController | null = null;
-  if (hero && heroCanvas) {
-    try {
-      sculpture = initHeroSculpture(heroCanvas, hero, {
-        reducedMotion: reduced,
-        onFallback: () => hero.classList.add("is-webgl-fallback"),
-      });
-    } catch {
-      hero.classList.add("is-webgl-fallback");
-    }
-  } else if (hero) {
-    hero.classList.add("is-webgl-fallback");
+  const root=document.documentElement;
+  const splash=document.getElementById('intro-splash');
+  const video=document.getElementById('intro-video') as HTMLVideoElement|null;
+  const hero=document.getElementById('hero');
+  const canvas=document.getElementById('hero-canvas') as HTMLCanvasElement|null;
+  const masthead=document.getElementById('masthead');
+  if(!hero)return;
+  const reduced=prefersReducedMotion();
+  let sculpture:PromiseHeroController|null=null;
+  if(canvas){try{sculpture=initPromiseHero(canvas,hero,reduced);}catch{canvas.style.display='none';}}
+  heroSculptureController=sculpture;
+  const wordmark=hero.querySelector<HTMLElement>('.hero__wordmark');
+  const stage=hero.querySelector<HTMLElement>('.hero__stage');
+  const eyebrow=hero.querySelector<HTMLElement>('.hero__eyebrow');
+  const tagline=hero.querySelector<HTMLElement>('.hero__tagline');
+  const divider=hero.querySelector<HTMLElement>('.hero__promise-divider');
+  const lower=hero.querySelector<HTMLElement>('.hero__lower');
+  if(!reduced){
+    gsap.set([eyebrow,lower],{opacity:0,y:12});
+    if(wordmark)gsap.set(wordmark,{yPercent:110});
+    if(stage)gsap.set(stage,{opacity:0});
+    if(tagline)gsap.set(tagline,{yPercent:110,opacity:0});
+    if(divider)gsap.set(divider,{scaleX:0});
+    if(masthead)gsap.set(masthead,{opacity:0,y:-14});
   }
-  heroSculptureController = sculpture;
-
-  if (!reduced) {
-    gsap.set(headlineLines, { yPercent: 112, opacity: 0 });
-    gsap.set(staggerEls, { y: 20, opacity: 0 });
-    if (masthead) gsap.set(masthead, { y: -14, opacity: 0 });
-    if (heroScroll) gsap.set(heroScroll, { opacity: 0, y: 10 });
-  }
-
-  let entrancePlayed = false;
-
-  const playHeroEntrance = (fromVideo: boolean): void => {
-    if (entrancePlayed) return;
-    entrancePlayed = true;
-
-    if (reduced) {
-      sculpture?.setReveal(1);
-      root.classList.remove("intro-active");
-      return;
-    }
-
-    const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-    const revealState = { value: 0 };
-
-    if (fromVideo && splash && sculpture) {
-      // The model starts where the contained 1280×720 video's last frame ends.
-      // Crossfade in place first, then move the same model into the hero.
-      const vignette = hero?.querySelector<HTMLElement>('.hero__vignette');
-      if (vignette) gsap.set(vignette, { opacity: 0 });
-      sculpture.setHandoff(0);
-      sculpture.setReveal(1);
-      sculpture.renderOnce();
-      const handoffState = { value: 0 };
-      tl.to(splash, {
-        opacity: 0, duration: .45, ease: "sine.inOut",
-        onComplete: () => {
-          video?.pause();
-          root.classList.remove("intro-active");
-          splash.style.opacity = "";
-        },
-      }, 0);
-      tl.to(handoffState, {
-        value: 1, duration: 1.45, ease: "power2.inOut",
-        onUpdate: () => sculpture?.setHandoff(handoffState.value),
-      }, .36);
-      if (vignette) tl.to(vignette, { opacity: 1, duration: 1.45, ease: "power2.inOut", clearProps: "opacity" }, .36);
-    } else {
-      root.classList.remove("intro-active");
-      tl.to(revealState, {
-        value: 1, duration: 1.05, ease: "power3.out",
-        onUpdate: () => sculpture?.setReveal(revealState.value),
-      }, 0);
-    }
-
-    const textStart = fromVideo ? 0.4 : 0.04;
-
-    if (staggerEls[0]) {
-      tl.to(staggerEls[0], { y: 0, opacity: 1, duration: 0.62, ease: "power3.out" }, textStart);
-    }
-
-    if (headlineLines.length) {
-      tl.to(
-        headlineLines,
-        {
-          yPercent: 0,
-          opacity: 1,
-          duration: 0.85,
-          stagger: 0.08,
-          ease: "power4.out",
-        },
-        textStart + 0.06,
-      );
-    }
-
-    const lowerEls = staggerEls.slice(1);
-    if (lowerEls.length) {
-      tl.to(
-        lowerEls,
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.68,
-          stagger: 0.08,
-          ease: "power3.out",
-        },
-        textStart + 0.28,
-      );
-    }
-
-    if (masthead) {
-      tl.to(
-        masthead,
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.65,
-          ease: "power3.out",
-          clearProps: "transform",
-        },
-        textStart + 0.18,
-      );
-    }
-
-    if (heroScroll) {
-      tl.to(
-        heroScroll,
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.6,
-          ease: "power2.out",
-        },
-        textStart + 0.45,
-      );
-    }
+  let played=false;
+  const begin=():void=>{
+    if(played)return;played=true;
+    if(reduced){root.classList.remove('intro-active');return;}
+    const tl=gsap.timeline({defaults:{ease:'power3.out'}});
+    if(eyebrow)tl.to(eyebrow,{opacity:1,y:0,duration:.6},0);
+    if(masthead)tl.to(masthead,{opacity:1,y:0,duration:.6,clearProps:'transform'},.2);
+    if(wordmark)tl.to(wordmark,{yPercent:0,duration:.9},.4);
+    if(stage)tl.to(stage,{opacity:1,duration:.55},1.15);
+    tl.call(()=>sculpture?.start(),[],1.15);
+    if(tagline)tl.to(tagline,{yPercent:0,opacity:1,duration:.65},4.05);
+    if(divider)tl.to(divider,{scaleX:1,duration:.6},4.35);
+    if(lower)tl.to(lower,{opacity:1,y:0,duration:.65},4.5);
   };
-
-  // First-visit video handoff vs immediate return-visit entrance
-  if (!reduced && root.classList.contains("intro-active") && splash && video) {
-    let finished = false;
-    let safetyTimer = 0;
-
-    const completeVideo = async (playedToEnd: boolean): Promise<void> => {
-      if (finished) return;
-      finished = true;
-      if (safetyTimer) window.clearTimeout(safetyTimer);
-      if (!playedToEnd || !sculpture) { playHeroEntrance(false); return; }
-      // The video remains on its last frame while an unusually slow model load
-      // finishes; the bounded wait still lets the page recover from failure.
-      const ready = await Promise.race([
-        sculpture.ready,
-        new Promise<boolean>(resolve => window.setTimeout(() => resolve(false), 2000)),
-      ]);
-      playHeroEntrance(ready);
-    };
-
-    const src = video.dataset.src;
-    if (src && !video.getAttribute("src")) {
-      video.src = src;
-    }
-    video.muted = true;
-    video.playsInline = true;
-
-    video.addEventListener("ended", () => { void completeVideo(true); }, { once: true });
-    video.addEventListener("error", () => { void completeVideo(false); }, { once: true });
-    video.addEventListener("loadedmetadata", () => {
-      const durationMs =
-        Number.isFinite(video.duration) && video.duration > 0
-          ? Math.ceil(video.duration * 1000) + 1500
-          : 8000;
-      if (safetyTimer) window.clearTimeout(safetyTimer);
-      safetyTimer = window.setTimeout(() => { void completeVideo(false); }, durationMs);
-    });
-
-    safetyTimer = window.setTimeout(() => { void completeVideo(false); }, 8000);
-
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
-        void completeVideo(false);
-      });
-    }
-  } else {
-    playHeroEntrance(false);
-  }
+  let finished=false,timer=0;
+  const finish=async ():Promise<void>=>{
+    if(finished)return;finished=true;if(timer)clearTimeout(timer);
+    if(sculpture)await Promise.race([sculpture.ready,new Promise<boolean>(resolve=>setTimeout(()=>resolve(false),2000))]);
+    if(!reduced&&splash&&root.classList.contains('intro-active')){
+      gsap.to(splash,{opacity:0,duration:.4,ease:'sine.inOut',onComplete:()=>{video?.pause();root.classList.remove('intro-active');splash.style.opacity='';begin();}});
+    }else{root.classList.remove('intro-active');begin();}
+  };
+  if(!reduced&&root.classList.contains('intro-active')&&splash&&video){
+    const src=video.dataset.src;if(src&&!video.getAttribute('src'))video.src=src;
+    video.muted=true;video.playsInline=true;
+    video.addEventListener('ended',()=>{void finish();},{once:true});
+    video.addEventListener('error',()=>{void finish();},{once:true});
+    video.addEventListener('loadedmetadata',()=>{if(timer)clearTimeout(timer);timer=window.setTimeout(()=>{void finish();},Number.isFinite(video.duration)&&video.duration>0?Math.ceil(video.duration*1000)+1500:8000);},{once:true});
+    timer=window.setTimeout(()=>{void finish();},8000);
+    const play=video.play();if(play&&typeof play.catch==='function')play.catch(()=>{void finish();});
+  }else void finish();
 }
 
 /**
@@ -630,6 +495,7 @@ function initProofOfWork(): void {
     document.body.classList.add('has-spatial-work');
     const heroContent = hero.querySelector<HTMLElement>('.hero__content');
     const heroStage = hero.querySelector<HTMLElement>('.hero__stage');
+    const heroWordmark = hero.querySelector<HTMLElement>('.hero__wordmark-mask');
     const heroScroll = hero.querySelector<HTMLElement>('.hero__scroll');
     const projects = gsap.utils.toArray<HTMLElement>('[data-project]', section);
     const frames = gsap.utils.toArray<HTMLElement>('.proof-frame', section);
@@ -688,7 +554,8 @@ function initProofOfWork(): void {
       },
     });
     if (heroContent) transition.to(heroContent, {scale:.9, y:-20, transformOrigin:'35% 50%', duration:.72}, 0);
-    if (heroStage) transition.to(heroStage, {scale:.86, y:-36, transformOrigin:'72% 50%', duration:.78}, 0);
+    if (heroStage) transition.to(heroStage, {scale:.96, y:-20, transformOrigin:'50% 50%', duration:.78}, 0);
+    if (heroWordmark) transition.to(heroWordmark, {scale:.96, y:-20, transformOrigin:'50% 50%', duration:.78}, 0);
     if (heroScroll) transition.to(heroScroll, {opacity:0, duration:.15}, 0);
     transition.fromTo(panel,
       {rotationX:5, scaleY:.985, transformPerspective:1600, transformOrigin:'50% 0%'},
@@ -729,7 +596,7 @@ function initProofOfWork(): void {
     };
     window.addEventListener('resize', refreshSpatialLayout);
     ScrollTrigger.refresh();
-    return () => {window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); trigger.kill(); transition.scrollTrigger?.kill(); transition.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroScroll].filter(Boolean),{clearProps:'all'});};
+    return () => {window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); trigger.kill(); transition.scrollTrigger?.kill(); transition.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
   });
 }
 document.addEventListener('DOMContentLoaded', initProofOfWork);
