@@ -65,7 +65,7 @@
   .proof.is-cinematic .proof-editorial{height:100%;z-index:3;pointer-events:none}
   .proof.is-cinematic .proof-project,.proof.is-cinematic .proof-editorial .proof-project:first-child{position:absolute;inset:0;padding:0;border:0;opacity:0;visibility:hidden;pointer-events:none;overflow:visible;isolation:auto}
   .proof.is-cinematic .proof-project::before,.proof.is-cinematic .proof-project::after{display:none}
-  .proof.is-cinematic .proof-project.is-active{visibility:visible;pointer-events:auto}
+  .proof.is-cinematic .proof-editorial .proof-project.is-active{visibility:visible;pointer-events:auto}
   .proof.is-cinematic .proof-project__left{position:absolute;left:6%;right:6%;top:8%}
   .proof.is-cinematic .proof-project__left h3{font-size:clamp(1.8rem,6vw,3.4rem);line-height:1;letter-spacing:-.05em;margin:8px 0 5px;overflow-wrap:normal}
   .proof.is-cinematic .proof-kicker,.proof.is-cinematic .proof-project__type,.proof.is-cinematic .proof-status,.proof.is-cinematic .proof-private{font-size:clamp(.48rem,1.4vw,.62rem);letter-spacing:.1em}
@@ -89,4 +89,16 @@
   .proof.is-cinematic .proof-project__left{top:9%}
   .proof.is-cinematic .proof-frame{top:42%;width:min(72%, 53vh);margin-left:max(-36%, -26.5vh)}
   .proof.is-cinematic .proof-project__right{left:12%;right:12%;top:66%}
+}
+
+/* Keep the active project's text clear of the top mobile navigation. */
+@media (max-width:600px) and (prefers-reduced-motion:no-preference){
+  .proof.is-cinematic .proof-section-label{top:calc(max(16px,env(safe-area-inset-top)) + 68px)}
+  .proof.is-cinematic .proof-bottom{top:calc(max(16px,env(safe-area-inset-top)) + 58px)}
+  .proof.is-cinematic .proof-project__left{top:calc(max(16px,env(safe-area-inset-top)) + 106px)}
+  .proof.is-cinematic .proof-frame{top:46%;width:min(88%,38vh);margin-left:max(-44%,-19vh)}
+  .proof.is-cinematic .proof-project__right{bottom:max(20px,env(safe-area-inset-bottom))}
+}
+@media (max-width:600px) and (max-height:720px) and (prefers-reduced-motion:no-preference){
+  .proof.is-cinematic .proof-frame{top:51%;width:min(80%,34vh);margin-left:max(-40%,-17vh)}
 }

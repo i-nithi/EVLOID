@@ -32,9 +32,9 @@
 @media(max-width:880px){.masthead,.masthead.is-scrolled{width:calc(100% - 32px);max-width:440px;height:60px}.masthead__inner{justify-content:space-between;padding:0 12px 0 18px}.masthead .nav-links,.masthead .availability-indicator,.masthead .nav-cta{display:none}.masthead .menu-toggle{display:inline-flex;width:44px;height:44px;background:rgba(255,255,255,.08)}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.masthead__glass{background:rgba(29,30,34,.88)}.masthead.is-light .masthead__glass{background:rgba(239,229,215,.94)}.mobile-drawer{background:#242429}}
 @media(prefers-reduced-motion:reduce){.masthead__glass,.nav-droplet{will-change:auto}.masthead__glass,.masthead__ripple{transform:none!important}}
-/* Keep the mobile controls within thumb reach and open the menu above them. */
+/* Keep the mobile island at the top and open the menu beneath it. */
 @media(max-width:880px){
-  .masthead,.masthead.is-scrolled{top:auto;bottom:max(16px,env(safe-area-inset-bottom));}
-  .mobile-drawer{top:auto;bottom:calc(88px + env(safe-area-inset-bottom));max-height:calc(100dvh - 112px - env(safe-area-inset-bottom));transform:translateY(12px) scale(.98);transform-origin:bottom center}
+  .masthead,.masthead.is-scrolled{top:max(16px,env(safe-area-inset-top));bottom:auto}
+  .mobile-drawer{top:calc(max(16px,env(safe-area-inset-top)) + 72px);bottom:auto;max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - 88px);transform:translateY(-12px) scale(.98);transform-origin:top center}
   .mobile-drawer.is-open{transform:translateY(0) scale(1)}
 }
