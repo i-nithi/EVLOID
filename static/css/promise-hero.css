@@ -2,14 +2,14 @@
 .hero{position:relative;display:block;min-height:100svh;height:100svh;padding:0;overflow:hidden;background:#e8e4dc;color:#252525;isolation:isolate}
 .hero__wordmark-mask{position:absolute;z-index:1;left:3%;right:3%;top:29%;overflow:hidden;text-align:center;pointer-events:none;padding:.12em 0 .19em}
 .hero__wordmark{display:block;margin:0;color:#252525;font:400 clamp(3rem,18.3vw,22rem)/.84 'Instrument Serif',serif;letter-spacing:-.028em;white-space:nowrap}
-.hero__stage{position:absolute;z-index:2;left:0;right:0;top:33%;height:32%;background:transparent;pointer-events:none}
+.hero__stage{position:absolute;z-index:2;left:0;right:0;top:31.5%;height:45%;background:transparent;pointer-events:none}
 .hero__stage::before,.hero__stage::after{display:none}
 .hero__canvas{display:block;position:absolute;inset:0;z-index:2;width:100%;height:100%;background:transparent}
 .hero__promise-fallback{display:block;position:absolute;z-index:1;left:50%;top:50%;width:125%;height:185%;max-width:none;object-fit:contain;transform:translate(-50%,-50%)}
 .hero.has-promise-webgl .hero__promise-fallback{display:none}
 .hero__content{position:absolute;z-index:3;inset:0;width:auto;max-width:none;padding:0;pointer-events:none}
 .hero__eyebrow{position:absolute;top:19%;left:5%;margin:0;color:#252525;font:500 clamp(.57rem,.68vw,.68rem)/1.4 'IBM Plex Mono',monospace;letter-spacing:.17em}
-.hero__promise-message{position:absolute;left:4%;right:4%;top:67%;text-align:center}
+.hero__promise-message{position:absolute;left:4%;right:4%;top:70%;text-align:center}
 .hero__tagline-mask{overflow:hidden;padding:.08em 0 .18em}
 .hero__tagline{margin:0;color:#252525;font:italic 400 clamp(2rem,3.35vw,3rem)/1.05 'Instrument Serif',serif;letter-spacing:0}
 .hero__promise-divider{display:block;width:75px;height:1px;background:#b59a70;margin:clamp(12px,2vh,20px) auto 0;transform-origin:center}
@@ -26,9 +26,9 @@
  .hero{height:100svh;min-height:700px}
  .hero__wordmark-mask{top:30%;left:3%;right:3%}
  .hero__wordmark{font-size:clamp(3rem,18vw,11rem)}
- .hero__stage{top:32%;height:33%}
+ .hero__stage{top:28%;height:33%}
  .hero__eyebrow{top:18%}
- .hero__promise-message{top:63%}
+ .hero__promise-message{top:67%}
  .hero__lower{bottom:clamp(98px,14vh,135px)}
  .hero__actions{gap:16px}
 }
@@ -36,7 +36,7 @@
  .hero__wordmark-mask{top:27%;left:2%;right:2%}
  .hero__wordmark{font-size:clamp(2.35rem,18vw,7rem);letter-spacing:-.035em}
  .hero__eyebrow{left:6%;top:14%;font-size:.58rem}
- .hero__stage{top:26%;height:35%}
+ .hero__stage{top:19%;height:35%}
  .hero__promise-fallback{width:260%;height:185%}
  .hero__promise-message{top:60%}
  .hero__tagline{font-size:clamp(1.8rem,7.4vw,2.45rem)}
@@ -46,4 +46,4 @@
  .hero .hero-btn{font-size:.73rem;min-height:43px}
  .hero .hero-btn--primary{padding:12px 14px}
 }
-@media(max-height:700px) and (min-width:901px){.hero__eyebrow{top:17%}.hero__wordmark-mask{top:25%}.hero__stage{top:29%;height:34%}.hero__promise-message{top:61%}.hero__lower{bottom:35px}}
+@media(max-height:700px) and (min-width:901px){.hero__eyebrow{top:17%}.hero__wordmark-mask{top:25%}.hero__stage{top:28%;height:48%}.hero__promise-message{top:68%}.hero__lower{bottom:35px}}

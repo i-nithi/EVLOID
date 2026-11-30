@@ -40,7 +40,7 @@ export function initPromiseHero(canvas: HTMLCanvasElement, hero: HTMLElement, re
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),aspect=w/h;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1,w<700?1.2:1.5));renderer.setSize(w,h,false);
     // The mobile view intentionally crops only the outer forearms.
-    const viewWidth=w<600?2.15:w<950?3.05:3.9;
+    const viewWidth=w<600?2.15:w<950?3.05:Math.max(3.9,w/370);
     const vertical=viewWidth/aspect;
     camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=vertical/2;camera.bottom=-vertical/2;camera.updateProjectionMatrix();requestRender();
   }
