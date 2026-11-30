@@ -1,6 +1,16 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+// Adjust these values to tune the existing interaction without changing the hero.
+export const LIQUID_ARCHITECTURE_CONFIG = {
+  sensitivity: 0.45,          // Cursor force and responsiveness, relative to the original effect.
+  interactionRadiusPx: 220,   // Approximate radius in CSS pixels.
+  dissipation: 4.8,           // Per-second velocity decay; larger values settle faster.
+  trailLifetimeMs: 700,       // The surface is fully gone this long after the last movement.
+  cubeSpacingPx: 1.5,         // Gap between the neighboring cube footprints in CSS pixels.
+  displacementStrength: 1.7,  // Multiplier for the height variation of the wave.
+} as const;
+
 /** Liquid Architecture: one low-resolution ping-pong flow field drives all geometry. */
 export function createHeroEther(scene:THREE.Scene,camera:THREE.OrthographicCamera,renderer:THREE.WebGLRenderer,hero:HTMLElement) {
   const group=new THREE.Group();group.quaternion.copy(camera.quaternion);group.rotateX(.5);scene.add(group);
@@ -12,11 +22,11 @@ export function createHeroEther(scene:THREE.Scene,camera:THREE.OrthographicCamer
   const simulationScene=new THREE.Scene(),simulationCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   const simulationMaterial=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
     uPrevious:{value:read.texture},uTexel:{value:new THREE.Vector2(1/size.x,1/size.y)},uDt:{value:.016},uAspect:{value:1},
-    uMouse:{value:new THREE.Vector2(.5,.5)},uForce:{value:new THREE.Vector2()},uInk:{value:0},uRadius:{value:.25},uInitialize:{value:1}
+    uMouse:{value:new THREE.Vector2(.5,.5)},uForce:{value:new THREE.Vector2()},uInk:{value:0},uRadius:{value:.25},uInitialize:{value:1},uDissipation:{value:LIQUID_ARCHITECTURE_CONFIG.dissipation}
   },vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
   fragmentShader:`
     precision highp float;
-    varying vec2 vUv;uniform sampler2D uPrevious;uniform vec2 uTexel,uMouse,uForce;uniform float uDt,uAspect,uInk,uRadius,uInitialize;
+    varying vec2 vUv;uniform sampler2D uPrevious;uniform vec2 uTexel,uMouse,uForce;uniform float uDt,uAspect,uInk,uRadius,uInitialize,uDissipation;
     vec2 velocity(vec2 uv){return (texture2D(uPrevious,clamp(uv,0.,1.)).rg-vec2(.5019608))*2.;}
     void main(){
       if(uInitialize>.5){gl_FragColor=vec4(.5019608,.5019608,0.,1.);return;}
@@ -36,8 +46,8 @@ export function createHeroEther(scene:THREE.Scene,camera:THREE.OrthographicCamer
       float influence=exp(-dot(d,d)/max(uRadius*uRadius,.0001)*2.2);
       vec2 tangent=vec2(-d.y,d.x);
       v+=(uForce*1.35+tangent*length(uForce)*1.8)*influence;
-      v*=exp(-uDt*1.12);
-      float density=old.b*exp(-uDt*.68);
+      v*=exp(-uDt*uDissipation);
+      float density=old.b*exp(-uDt*uDissipation*.55);
       density=mix(density,(texture2D(uPrevious,vUv+vec2(uTexel.x,0.)).b+texture2D(uPrevious,vUv-vec2(uTexel.x,0.)).b+texture2D(uPrevious,vUv+vec2(0.,uTexel.y)).b+texture2D(uPrevious,vUv-vec2(0.,uTexel.y)).b)*.25,.035);
       density=clamp(density+influence*uInk,0.,1.);
       gl_FragColor=vec4(clamp(v*.5+vec2(.5019608),0.,1.),density,1.);
@@ -52,32 +62,33 @@ export function createHeroEther(scene:THREE.Scene,camera:THREE.OrthographicCamer
     fragmentShader:`varying vec2 vUv;uniform sampler2D uFlow;uniform float uFade;void main(){vec4 f=texture2D(uFlow,vUv);float d=smoothstep(.025,.7,f.b);vec3 forest=vec3(.11,.21,.176);gl_FragColor=vec4(forest,d*.075*uFade);}`});
   const field=new THREE.Mesh(fieldGeometry,fieldMaterial);field.position.z=-35;group.add(field);
   // Every instance owns the same adjacent footprint for its entire lifetime.
-  const columns=lowerPower?48:56,rows=lowerPower?30:35,count=columns*rows;
-  const geometry=new RoundedBoxGeometry(1,1,1,1,.025),coords=new Float32Array(count*2);
+  const columns=lowerPower?36:44,rows=lowerPower?23:28,count=columns*rows;
+  const geometry=new RoundedBoxGeometry(1,1,1,1,.04),coords=new Float32Array(count*2);
   for(let i=0;i<count;i++){const col=i%columns,row=Math.floor(i/columns);coords[i*2]=(col+.5)/columns;coords[i*2+1]=(row+.5)/rows;}
   geometry.setAttribute('iFlowUv',new THREE.InstancedBufferAttribute(coords,2));
   const material=new THREE.MeshStandardMaterial({color:0x34363b,metalness:.82,roughness:.34,emissive:0x1c362d,emissiveIntensity:.12,transparent:true,opacity:.65,depthWrite:false});
-  const uniforms={uFlow:{value:read.texture},uCell:{value:new THREE.Vector2(1,1)},uFlowTexel:{value:new THREE.Vector2(1/size.x,1/size.y)},uFade:{value:0}};
+  const uniforms={uFlow:{value:read.texture},uCell:{value:new THREE.Vector2(1,1)},uFlowTexel:{value:new THREE.Vector2(1/size.x,1/size.y)},uFade:{value:0},uSpacing:{value:LIQUID_ARCHITECTURE_CONFIG.cubeSpacingPx},uDisplacement:{value:LIQUID_ARCHITECTURE_CONFIG.displacementStrength}};
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
     shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-      attribute vec2 iFlowUv;uniform sampler2D uFlow;uniform vec2 uCell,uFlowTexel;varying float vMatter;varying float vMetalEdge;`);
+      attribute vec2 iFlowUv;uniform sampler2D uFlow;uniform vec2 uCell,uFlowTexel;uniform float uSpacing,uDisplacement;varying float vMatter;varying float vMetalEdge;varying float vTopFace;`);
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
       vec4 liquid=texture2D(uFlow,iFlowUv);
       vec2 stepX=vec2(uFlowTexel.x*2.,0.),stepY=vec2(0.,uFlowTexel.y*2.);
       float density=(liquid.b*4.+texture2D(uFlow,iFlowUv-stepX).b+texture2D(uFlow,iFlowUv+stepX).b+texture2D(uFlow,iFlowUv-stepY).b+texture2D(uFlow,iFlowUv+stepY).b)/8.;
       vec2 flow=(liquid.rg-vec2(.5019608))*2.;
-      float formation=smoothstep(.012,.26,density);
+      float formation=smoothstep(.008,.15,density);
       vMatter=formation;
       vec3 edge=abs(position);float second=min(max(edge.x,edge.y),max(min(edge.x,edge.y),edge.z));vMetalEdge=smoothstep(.40,.49,second);
+      vTopFace=smoothstep(.3,.9,normal.z);
       float wave=clamp(density+length(flow)*.65,0.,1.);
-      float elevation=1.0+formation*(14.+wave*85.);
-      vec3 transformed=position*vec3(uCell.x*.999,uCell.y*.999,elevation);
+      float elevation=1.0+formation*(14.+wave*85.*uDisplacement);
+      vec3 transformed=position*vec3(max(1.,uCell.x-uSpacing),max(1.,uCell.y-uSpacing),elevation);
       transformed.z+=elevation*.5;
     `);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vMatter; varying float vMetalEdge;uniform float uFade;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vMatter; varying float vMetalEdge;varying float vTopFace;uniform float uFade;');
     shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n diffuseColor.a*=vMatter*uFade; if(diffuseColor.a<0.012) discard;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,vec3(.71,.60,.44),vMetalEdge*.12);\n#include <opaque_fragment>');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=mix(.62,1.35,vTopFace);outgoingLight=mix(outgoingLight,vec3(.71,.60,.44),vMetalEdge*.12);\n#include <opaque_fragment>');
   };
   material.customProgramCacheKey=()=> 'liquid-architecture-connected-v1';
   const cubes=new THREE.InstancedMesh(geometry,material,count);cubes.frustumCulled=false;cubes.instanceMatrix.setUsage(THREE.StaticDrawUsage);group.add(cubes);
@@ -88,22 +99,22 @@ export function createHeroEther(scene:THREE.Scene,camera:THREE.OrthographicCamer
     width=w;height=h;viewWidth=worldWidth;viewHeight=worldHeight;group.scale.setScalar(worldWidth/w);const surfaceHeight=h/Math.cos(.5);field.scale.set(w,surfaceHeight,1);
     for(let i=0;i<count;i++){dummy.position.set((coords[i*2]-.5)*w,(coords[i*2+1]-.5)*surfaceHeight,0);dummy.updateMatrix();cubes.setMatrixAt(i,dummy.matrix);}cubes.instanceMatrix.needsUpdate=true;
     uniforms.uCell.value.set(w/columns,surfaceHeight/rows);
-    simulationMaterial.uniforms.uAspect.value=w/h;simulationMaterial.uniforms.uRadius.value=Math.min(.7,370/h);
+    simulationMaterial.uniforms.uAspect.value=w/h;simulationMaterial.uniforms.uRadius.value=Math.min(.7,LIQUID_ARCHITECTURE_CONFIG.interactionRadiusPx/h);
   }
   function move(event:PointerEvent,rect:DOMRect):void{
     const x=THREE.MathUtils.clamp((event.clientX-rect.left)/rect.width,0,1),y=THREE.MathUtils.clamp(1-(event.clientY-rect.top)/rect.height,0,1);
     const now=performance.now(),dt=Math.max(16,now-lastInput);
     if(now>expiry){initialize();force.set(0,0);ink=0;hadPointer=false;}
     if(hadPointer){const dx=(x-lastX),dy=(y-lastY),speed=Math.min(1,Math.hypot(dx*rect.width,dy*rect.height)/dt*1.5);
-      force.x=THREE.MathUtils.clamp(force.x+dx*1.1,-.35,.35);force.y=THREE.MathUtils.clamp(force.y+dy*1.1,-.35,.35);ink=Math.min(.65,ink+.04+speed*.32);
-    }else{ink=.04;hadPointer=true;}
-    point.set(x,y);lastX=x;lastY=y;lastInput=now;expiry=now+3400;group.visible=true;
+      force.x=THREE.MathUtils.clamp(force.x+dx*1.1*LIQUID_ARCHITECTURE_CONFIG.sensitivity,-.35,.35);force.y=THREE.MathUtils.clamp(force.y+dy*1.1*LIQUID_ARCHITECTURE_CONFIG.sensitivity,-.35,.35);ink=Math.min(.65,ink+.04+speed*.32);
+    }else{ink=.06;hadPointer=true;}
+    point.set(x,y);lastX=x;lastY=y;lastInput=now;expiry=now+LIQUID_ARCHITECTURE_CONFIG.trailLifetimeMs;group.visible=true;
   }
   function leave():void{hadPointer=false;}
   function update(delta:number,time:number):boolean{
     if(time>expiry){group.visible=false;return false;}
     const dt=Math.max(.008,Math.min(delta||.016,.05)),u=simulationMaterial.uniforms;
-    const fade=THREE.MathUtils.clamp((expiry-time)/700,0,1);uniforms.uFade.value=fade;fieldMaterial.uniforms.uFade.value=fade;
+    const fade=THREE.MathUtils.clamp((expiry-time)/250,0,1);uniforms.uFade.value=fade;fieldMaterial.uniforms.uFade.value=fade;
     u.uPrevious.value=read.texture;u.uDt.value=dt;u.uMouse.value.copy(point);u.uForce.value.copy(force);u.uInk.value=ink;
     const prior=renderer.getRenderTarget();renderer.setRenderTarget(write);renderer.render(simulationScene,simulationCamera);renderer.setRenderTarget(prior);
     const swap=read;read=write;write=swap;uniforms.uFlow.value=read.texture;fieldMaterial.uniforms.uFlow.value=read.texture;
