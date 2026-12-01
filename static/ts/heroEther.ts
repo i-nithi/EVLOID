@@ -17,6 +17,7 @@ interface LayoutTarget {
   brightness: number;
   isSatellite: number;
   style?: number;
+  content?: boolean;
 }
 
 /** Samples points along a 3D rectangle border or filled bar for the browser UI targets. */
@@ -174,7 +175,7 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
       if(alpha<.18)continue;
       const r=data[offset], g=data[offset+1], b=data[offset+2];
       const style = r>230&&g<90&&b<90 ? 4 : g>220&&r<90 ? 6 : r>180&&b>180&&g<180 ? 5 : b>220&&r<100 ? 7 : r>230&&g>150&&b<130 ? 2 : g>170&&r<190&&b<200 ? 3 : b>220&&r<180 ? 1 : 0;
-      pixels.push({x:panel.cx+(x/w-.5)*panel.w,y:panel.cy+(.5-y/h)*panel.h,z:panel.cz,brightness:.70+alpha*.3,isSatellite:panel.satellite,style});
+      pixels.push({x:panel.cx+(x/w-.5)*panel.w,y:panel.cy+(.5-y/h)*panel.h,z:panel.cz,brightness:.70+alpha*.3,isSatellite:panel.satellite,style,content:true});
     }
     if (!pixels.length) throw new Error('Workspace panel particle target is empty');
     const count = panelIndex===panels.length-1 ? totalCount-targets.length : Math.floor(remaining*panel.share);
@@ -253,6 +254,7 @@ export function createHeroScene(
   const seeds = new Float32Array(particleCount * 4);
   const roles = new Float32Array(particleCount * 2);
   const uiStyles = new Float32Array(particleCount);
+  const uiContent = new Float32Array(particleCount);
 
   // Uniform Fibonacci samples are accepted only when the Natural Earth mask
   // says they are land. Subsampling the full candidate set keeps coverage even
@@ -278,6 +280,7 @@ export function createHeroScene(
 
     const target = websiteTargets[placed];
     uiStyles[placed] = target.style || 0;
+    uiContent[placed] = target.content ? 1 : 0;
     webPositions[placed * 3] = target.x;
     webPositions[placed * 3 + 1] = target.y;
     webPositions[placed * 3 + 2] = target.z;
@@ -295,6 +298,7 @@ export function createHeroScene(
   particleGeometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
   particleGeometry.setAttribute('aRole', new THREE.BufferAttribute(roles, 2));
   particleGeometry.setAttribute('aUiStyle', new THREE.BufferAttribute(uiStyles, 1));
+  particleGeometry.setAttribute('aUiContent', new THREE.BufferAttribute(uiContent, 1));
 
   const uniforms = {
     uTime: { value: 0 },
@@ -304,6 +308,7 @@ export function createHeroScene(
     uSatellites: { value: 0 },
     uGlobeAngle: { value: -Math.PI / 4 },
     uWebTilt: { value: new THREE.Vector2(0, 0) },
+    uWorkspaceScale: { value: 1 },
   };
 
   const particleMaterial = new THREE.ShaderMaterial({
@@ -316,6 +321,7 @@ export function createHeroScene(
       attribute vec4 aSeed;
       attribute vec2 aRole;
       attribute float aUiStyle;
+      attribute float aUiContent;
 
       uniform float uTime;
       uniform float uPixelRatio;
@@ -324,12 +330,14 @@ export function createHeroScene(
       uniform float uSatellites;
       uniform float uGlobeAngle;
       uniform vec2 uWebTilt;
+      uniform float uWorkspaceScale;
 
       varying float vAlpha;
       varying float vSilver;
       varying float vSeed;
       varying float vGold;
       varying float vUiStyle;
+      varying float vUiContent;
 
       mat2 rot2(float a) {
         float c = cos(a), s = sin(a);
@@ -360,6 +368,7 @@ export function createHeroScene(
           float satScale = mix(0.65, 1.0, uSatellites);
           webPos *= satScale;
         }
+        webPos *= uWorkspaceScale;
         webPos.xz = rot2(uWebTilt.x) * webPos.xz;
         webPos.yz = rot2(uWebTilt.y) * webPos.yz;
 
@@ -401,6 +410,8 @@ export function createHeroScene(
         webBright *= mix(1.0, blink, cursor) * mix(1.0, expansion, folder);
         webBright *= mix(1.0, .8 + .2 * sin(uTime * 1.3), terminal);
         webBright *= mix(1.0, .9 + .1 * sin(uTime * 1.5), preview) * mix(1.0, typing, syntax);
+        webBright *= mix(1.0, .48, aUiContent);
+        vUiContent = aUiContent * localMorph;
         vUiStyle = aUiStyle;
         float baseAlpha = mix(globeBright * 1.5, webBright, localMorph);
 
@@ -411,7 +422,7 @@ export function createHeroScene(
         vGold = step(0.935, aSeed.z) * step(0.65, aRole.x) * localMorph;
 
         float baseSize = mix(12.0 + aRole.x * 8.2, 9.5 + abs(aRole.y) * 5.0, localMorph);
-        gl_PointSize = clamp((baseSize + arc * 5.0 + vGold * 3.0) * uPixelRatio / max(1.0, -mvPosition.z), 1.4, 15.0);
+        gl_PointSize = clamp((baseSize + arc * 5.0 + vGold * 3.0) * mix(1.0, 1.4, vUiContent) * uPixelRatio / max(1.0, -mvPosition.z), 1.4, 15.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -422,6 +433,7 @@ export function createHeroScene(
       varying float vSeed;
       varying float vGold;
       varying float vUiStyle;
+      varying float vUiContent;
       uniform float uMorph;
 
       void main() {
@@ -429,8 +441,8 @@ export function createHeroScene(
         float d = length(uv);
         if (d > 0.5) discard;
 
-        float core = exp(-d * d * 18.0);
-        float halo = smoothstep(0.5, 0.05, d) * 0.50;
+        float core = exp(-d * d * mix(18.0, 6.5, vUiContent));
+        float halo = smoothstep(0.5, 0.05, d) * mix(0.50, 0.20, vUiContent);
         float intensity = (core + halo) * vAlpha;
 
         vec3 pureWhite = vec3(1.0, 1.0, 1.0);
@@ -588,6 +600,13 @@ export function createHeroScene(
     const aspect = width / Math.max(1, height);
     const fitScale = aspect < 0.72 ? 0.62 : aspect < 1.05 ? 0.78 : 1.0;
     root.scale.setScalar(fitScale);
+    // Aim for 70% of viewport height, while keeping the full four-panel
+    // composition inside narrow screens. The Earth retains its original size.
+    const cameraDistance = aspect < 0.72 ? 6.9 : aspect < 1.05 ? 6.0 : 5.35;
+    const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(21)) * cameraDistance;
+    const heightScale = viewHeight * .70 / (1.72 * fitScale);
+    const widthScale = viewHeight * aspect * .94 / (4.67 * fitScale);
+    uniforms.uWorkspaceScale.value = Math.max(.5, Math.min(heightScale, widthScale, 1.55));
   }
 
   function setPointer(x: number, y: number): void {
@@ -634,6 +653,7 @@ export function createHeroScene(
 
     // Keep wireframe synchronized with the 3D website sway & parallax.
     wireGroup.rotation.set(webSwayY, webSwayX, 0);
+    wireGroup.scale.setScalar(uniforms.uWorkspaceScale.value);
     mainWireMat.opacity = animState.wireframe * 0.34;
     satWireMat.opacity = animState.wireframe * animState.satellites * 0.28;
     const satScale = THREE.MathUtils.lerp(0.65, 1, animState.satellites);
