@@ -547,12 +547,12 @@
 
 /* Mobile: the founder remains in normal flow; each contributor fills the viewport. */
 @media (max-width: 760px) {
-  /* Leave a modest handoff after the pinned cards instead of a second large spacer. */
-  .team-section { padding-bottom: 1.5rem; }
+  .team-section { padding-bottom: 0; }
   .team-carousel {
     position: relative;
     width: 100vw;
     margin-inline: calc(50% - 50vw);
+    --team-nav-clearance: max(80px, calc(env(safe-area-inset-top) + 64px));
   }
 
   /* A vertical, fully accessible fallback remains available without animation. */
@@ -566,7 +566,7 @@
   .team-carousel.is-pinned-carousel { overflow: hidden; }
   .is-pinned-carousel .team-grid {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     width: max-content;
     gap: 0;
     will-change: transform;
@@ -574,12 +574,11 @@
   .is-pinned-carousel .team-card {
     flex: 0 0 100vw;
     width: 100vw;
-    max-height: calc(100svh - 5rem);
-    overflow: hidden;
+    min-height: calc(100dvh - var(--team-nav-clearance));
   }
   .is-pinned-carousel .team-card__media {
-    flex: 0 0 clamp(10rem, 32svh, 20rem);
-    height: clamp(10rem, 32svh, 20rem);
+    flex: 0 0 calc((100dvh - var(--team-nav-clearance)) * .6);
+    height: calc((100dvh - var(--team-nav-clearance)) * .6);
     aspect-ratio: auto;
   }
   /* Fill the shared frame while keeping each face within its crop. */
@@ -587,16 +586,15 @@
     object-fit: cover;
   }
   .is-pinned-carousel .team-card__photo--nithyashri { object-position: center 45%; }
-  .is-pinned-carousel .team-card__photo--jeevan { object-position: center 38%; }
+  .is-pinned-carousel .team-card__photo--jeevan { object-position: center 10%; }
   .is-pinned-carousel .team-card__photo--noorul { object-position: center 10%; }
   .is-pinned-carousel .team-card__photo--margareethammal { object-position: center 5%; }
   .is-pinned-carousel .team-card:hover .team-card__photo { transform: none; }
   .is-pinned-carousel .team-card__body {
-    flex: 0 1 auto;
-    grid-template-rows: auto auto;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    justify-content: center;
   }
 }
 

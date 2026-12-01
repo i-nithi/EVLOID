@@ -93,3 +93,23 @@
   .proof.is-cinematic .proof-project__left,
   .proof.is-cinematic .proof-project__right { backface-visibility: hidden; }
 }
+
+/* Solid black behind the desktop project progress and navigation. */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  .proof.is-cinematic .proof-exhibition::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 110px;
+    background: #000;
+    pointer-events: none;
+  }
+  .proof.is-cinematic.proof--light-background .proof-count { color: #f5f5f7; }
+  .proof.is-cinematic.proof--light-background .proof-bottom button:not(.is-active),
+  .proof.is-cinematic.proof--light-background .proof-bottom button:not(.is-active) span { color: #aaa; }
+  .proof.is-cinematic.proof--light-background .proof-bottom button.is-active,
+  .proof.is-cinematic.proof--light-background .proof-bottom button.is-active span { color: #ffc900; }
+}
