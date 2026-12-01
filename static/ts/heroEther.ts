@@ -16,120 +16,218 @@ interface LayoutTarget {
   z: number;
   brightness: number;
   isSatellite: number;
+  style?: number;
 }
 
-/** Rasterize a compact developer workspace into particle targets once at startup. */
-function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1440; canvas.height = 760;
-  const ctx = canvas.getContext('2d', {willReadFrequently: true});
-  if (!ctx) throw new Error('Unable to create workspace particle targets');
-  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(235,242,255,.75)';
-  ctx.fillStyle = 'rgba(235,242,255,.86)';
-  ctx.font = '16px monospace'; ctx.textBaseline = 'middle';
-  const line = (x1: number, y1: number, x2: number, y2: number): void => {
-    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
-  };
-  const text = (value: string, x: number, y: number, alpha = .8): void => {
-    ctx.fillStyle = `rgba(235,242,255,${alpha})`; ctx.fillText(value,x,y);
-  };
-
-  // One dominant editor: a genuine project tree, indented code and terminal.
-  ctx.strokeRect(255, 70, 900, 620);
-  line(255, 115, 1155, 115); line(465, 115, 465, 485); line(255, 485, 1155, 485);
-  line(255, 530, 1155, 530);
-  for (const x of [276, 293, 310]) {ctx.beginPath(); ctx.arc(x, 92, 3, 0, Math.PI*2); ctx.fill();}
-  text('PSEUDOCODE / WORKSPACE', 344, 92, .8);
-  text('main  /  app.tsx', 900, 92, .6);
-  text('EXPLORER', 277, 145, .72);
-  const files = ['v  pseudocode', '   v  src', '      >  components', '      >  api', '      #  app.tsx', '      #  styles.css', '   >  assets', '   #  config.ts'];
-  files.forEach((item, i) => text(item, 277, 179 + i * 30, i === 4 ? 1 : .65));
-  text('app.tsx  *', 490, 145, .95);
-  text('typescript   UTF-8', 945, 145, .55);
-  line(475, 164, 1135, 164);
-  // Active file and editor guides are deliberately low contrast.
-  ctx.strokeStyle = 'rgba(255,201,40,.55)';
-  line(278, 294, 435, 294); line(490, 163, 580, 163);
-  ctx.strokeStyle = 'rgba(235,242,255,.25)';
-  line(548, 260, 548, 407); line(567, 285, 567, 380);
-  ctx.strokeStyle = 'rgba(235,242,255,.75)';
-  const code = [
-    "01   import { createApp } from './core';",
-    "02   import { experience } from './design';",
-    '03',
-    '04   const studio = createApp({',
-    "05     name: 'PSEUDOCODE',",
-    '06     craft: experience,',
-    '07     build: ideas => digital(ideas)',
-    '08   });',
-    '09',
-    '10   studio.launch();',
-  ];
-  code.forEach((item,i) => text(item, 490, 190 + i * 27, i === 4 ? 1 : .78));
-  text('TERMINAL   OUTPUT   DEBUG', 277, 508, .7);
-  text('> npm run build', 278, 557, .95);
-  text('  compiling components ...', 278, 589, .7);
-  text('  build complete  /  ready to deploy', 278, 621, .82);
-  text('> git status', 278, 653, .95);
-  text('branch main  /  clean', 665, 653, .60);
-  // These two small particle groups blink independently in the shader.
-  ctx.fillStyle = 'rgba(255,255,255,.95)';
-  ctx.fillRect(744, 422, 4, 19); ctx.fillRect(404, 643, 4, 19);
-
-  // Two supporting panels, set behind the editor: live preview and git state.
-  ctx.strokeStyle = 'rgba(215,225,240,.62)';
-  ctx.strokeRect(1188, 124, 222, 218); line(1188, 157, 1410, 157);
-  text('LIVE PREVIEW', 1204, 142, .75);
-  text('localhost:3000', 1208, 178, .55);
-  line(1208, 191, 1388, 191); text('BUILD / CREATE', 1208, 213, .85);
-  line(1208, 235, 1348, 235); line(1208, 250, 1368, 250);
-  ctx.strokeRect(1208, 269, 75, 25); text('VIEW', 1215, 281, .8);
-  line(1305, 281, 1388, 281); text('LIVE', 1208, 319, .7);
-  ctx.strokeRect(1198, 392, 212, 190); line(1198, 425, 1410, 425);
-  text('SOURCE CONTROL', 1210, 409, .75);
-  text('main  *', 1210, 449, .95);
-  text('+ app.tsx', 1210, 480, .7);
-  text('+ styles.css', 1210, 510, .7);
-  text('> commit ready', 1210, 539, .85);
-  text('build passing', 1210, 564, .72);
-  line(1155, 237, 1188, 237); line(1155, 493, 1198, 493);
-
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const samples: LayoutTarget[] = [];
-  // Two-pixel sampling keeps code strokes legible without adding draw calls.
-  for (let y = 70; y < 692; y += 2) {
-    for (let x = 254; x < 1412; x += 2) {
-      const alpha = pixels[(y * canvas.width + x) * 4 + 3] / 255;
-      if (alpha < .12) continue;
-      const satellite = x >= 1180 ? 1 : 0;
-      samples.push({x: (x - 705) / 300, y: (380 - y) / 300,
-        z: satellite ? -.16 : 0, brightness: .48 + alpha * .5, isSatellite: satellite});
+/** Samples points along a 3D rectangle border or filled bar for the browser UI targets. */
+function pushRectOutline(
+  out: LayoutTarget[],
+  cx: number,
+  cy: number,
+  cz: number,
+  w: number,
+  h: number,
+  count: number,
+  brightness: number,
+  isSatellite: number,
+): void {
+  const perimeter = 2 * (w + h);
+  for (let i = 0; i < count; i += 1) {
+    const t = ((i + Math.random() * 0.65) / count) * perimeter;
+    let x = 0;
+    let y = 0;
+    if (t < w) {
+      x = -w / 2 + t;
+      y = h / 2;
+    } else if (t < w + h) {
+      x = w / 2;
+      y = h / 2 - (t - w);
+    } else if (t < 2 * w + h) {
+      x = w / 2 - (t - w - h);
+      y = -h / 2;
+    } else {
+      x = -w / 2;
+      y = -h / 2 + (t - 2 * w - h);
     }
+    out.push({ x: cx + x, y: cy + y, z: cz, brightness, isSatellite });
   }
-  if (!samples.length) throw new Error('Workspace particle target is empty');
-  return Array.from({length: totalCount}, (_, i) => samples[Math.floor((i + .5) * samples.length / totalCount)]);
+}
+
+function pushRectFill(
+  out: LayoutTarget[],
+  cx: number,
+  cy: number,
+  cz: number,
+  w: number,
+  h: number,
+  count: number,
+  brightness: number,
+  isSatellite: number,
+): void {
+  for (let i = 0; i < count; i += 1) {
+    out.push({
+      x: cx + (Math.random() - 0.5) * w,
+      y: cy + (Math.random() - 0.5) * h,
+      z: cz + (Math.random() - 0.5) * 0.012,
+      brightness,
+      isSatellite,
+    });
+  }
+}
+
+function pushLineSegment(
+  out: LayoutTarget[],
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  count: number,
+  brightness: number,
+  isSatellite: number,
+): void {
+  for (let i = 0; i < count; i += 1) {
+    const t = (i + Math.random() * 0.5) / count;
+    out.push({
+      x: x0 + (x1 - x0) * t,
+      y: y0 + (y1 - y0) * t,
+      z: z0 + (z1 - z0) * t,
+      brightness,
+      isSatellite,
+    });
+  }
+}
+
+/** Preserve the original panel silhouettes while filling each with clipped UI. */
+function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
+  const targets: LayoutTarget[] = [];
+  const n = (base: number): number => Math.max(4, Math.round(base * totalCount / 6000));
+  pushRectOutline(targets, 0, 0, 0, 2.72, 1.72, n(520), 1, 0);
+  pushRectOutline(targets, -1.94, -.10, .26, .66, 1.12, n(220), .94, 1);
+  pushRectOutline(targets, 1.96, .26, .22, .88, .64, n(210), .94, 1);
+  pushRectOutline(targets, 1.72, -.56, .34, .68, .42, n(150), .90, 1);
+  pushLineSegment(targets, -1.36, .05, .02, -1.61, -.02, .24, n(45), .78, 1);
+  pushLineSegment(targets, -1.36, -.34, .02, -1.61, -.42, .26, n(35), .78, 1);
+  pushLineSegment(targets, 1.36, .28, .02, 1.52, .26, .20, n(42), .78, 1);
+  pushLineSegment(targets, 1.24, -.48, .04, 1.38, -.54, .32, n(38), .74, 1);
+
+  type Panel = {cx:number; cy:number; cz:number; w:number; h:number; satellite:number; share:number; kind:'editor'|'explorer'|'preview'|'terminal'};
+  const panels: Panel[] = [
+    {cx:0,cy:0,cz:.015,w:2.72,h:1.72,satellite:0,share:.49,kind:'editor'},
+    {cx:-1.94,cy:-.10,cz:.275,w:.66,h:1.12,satellite:1,share:.22,kind:'explorer'},
+    {cx:1.96,cy:.26,cz:.235,w:.88,h:.64,satellite:1,share:.16,kind:'preview'},
+    {cx:1.72,cy:-.56,cz:.355,w:.68,h:.42,satellite:1,share:.13,kind:'terminal'},
+  ];
+  const remaining = totalCount - targets.length;
+  const light = '#e6eef8', blue = '#80b9ff', gold = '#ffcb5a', green = '#9cdbb1', cursor = '#ff3030', folder = '#f090ff', log = '#30ff30', preview = '#3090ff';
+  panels.forEach((panel, panelIndex) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800; canvas.height = Math.round(800 * panel.h / panel.w);
+    const c = canvas.getContext('2d', {willReadFrequently:true});
+    if (!c) throw new Error('Unable to create workspace particle targets');
+    const w = canvas.width, h = canvas.height;
+    c.save(); c.beginPath(); c.rect(14,14,w-28,h-28); c.clip();
+    c.textBaseline = 'middle'; c.font = '20px monospace';
+    const text = (str:string,x:number,y:number,color = light):void => {c.fillStyle=color;c.fillText(str,x,y);};
+    const line = (x1:number,y1:number,x2:number,y2:number,color = light):void => {c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
+    if (panel.kind === 'editor') {
+      text('PSEUDOCODE / app.tsx', 32, 34, light); text('main  •', 660, 34, gold);
+      line(22,68,w-22,68); text('app.tsx  *', 35, 95, gold); text('TypeScript', 620, 95, blue);
+      const rows: Array<[string,string,string]> = [
+        ['01  ', 'import ', "{ createApp } from './core';"],
+        ['02  ', 'import ', "{ build } from './studio';"],
+        ['03  ', '', ''],
+        ['04  ', 'const ', 'project = createApp({'],
+        ['05  ', '  name: ', "'PSEUDOCODE',"],
+        ['06  ', '  craft: ', "'digital experiences',"],
+        ['07  ', '  launch: ', '() => build()'],
+        ['08  ', '', '});'],
+        ['09  ', '', ''],
+        ['10  ', '', 'project.launch();'],
+      ];
+      rows.forEach(([num,keyword,rest], i) => { const y=132+i*31; text(num,35,y,'#8a8a8a'); text(keyword,85,y,blue); text(rest,85+c.measureText(keyword).width,y,i===4||i===5?green:light); });
+      text('|', 289, 411, cursor); text('Ln 10   TypeScript', 510, h-25, '#8a8a8a');
+    } else if (panel.kind === 'explorer') {
+      c.font='29px monospace'; text('EXPLORER',34,42,gold); line(25,85,w-25,85);
+      const files=['v  PSEUDOCODE','  v  src','    v  components','      #  App.tsx','      #  Hero.tsx','    >  api','  >  assets','  #  config.ts','  #  package.json'];
+      files.forEach((file,i)=>text(file,32,135+i*65,i===3?gold:(i>1&&i<6?folder:light)));
+      line(35,136+3*65, 685,136+3*65, '#a07930');
+    } else if (panel.kind === 'preview') {
+      c.font='25px monospace'; text('LIVE PREVIEW',30,34,gold); line(20,65,w-20,65);
+      text('localhost:3000',34,92,blue); line(28,115,w-28,115);
+      text('PSEUDOCODE',55,155,light); text('BUILD SOMETHING',55,208,preview);
+      line(55,244,600,244,'#8a8a8a'); line(55,268,520,268,'#8a8a8a');
+      c.strokeStyle=gold;c.strokeRect(55,305,230,48);text('EXPLORE',80,329,gold);
+      text('LIVE  •', 610, h-28, preview);
+    } else {
+      c.font='28px monospace'; text('TERMINAL / BUILD',30,42,gold); line(20,75,w-20,75);
+      text('> npm run build',34,120,light); text('  compiling...',34,165,log);
+      text('> git push origin main',34,210,light); text('  deploy successful',34,255,green);
+      text('> _',34,300,cursor);
+    }
+    c.restore();
+    const data = c.getImageData(0,0,w,h).data;
+    const pixels: LayoutTarget[] = [];
+    for(let y=14;y<h-14;y+=2) for(let x=14;x<w-14;x+=2) {
+      const offset=(y*w+x)*4, alpha=data[offset+3]/255;
+      if(alpha<.18)continue;
+      const r=data[offset], g=data[offset+1], b=data[offset+2];
+      const style = r>230&&g<90&&b<90 ? 4 : g>220&&r<90 ? 6 : r>180&&b>180&&g<180 ? 5 : b>220&&r<100 ? 7 : r>230&&g>150&&b<130 ? 2 : g>170&&r<190&&b<200 ? 3 : b>220&&r<180 ? 1 : 0;
+      pixels.push({x:panel.cx+(x/w-.5)*panel.w,y:panel.cy+(.5-y/h)*panel.h,z:panel.cz,brightness:.70+alpha*.3,isSatellite:panel.satellite,style});
+    }
+    if (!pixels.length) throw new Error('Workspace panel particle target is empty');
+    const count = panelIndex===panels.length-1 ? totalCount-targets.length : Math.floor(remaining*panel.share);
+    for(let i=0;i<count;i+=1) targets.push(pixels[Math.floor((i+.5)*pixels.length/count)]);
+  });
+  return targets;
 }
 
 function buildWireframeLines(): { geometry: THREE.BufferGeometry; satelliteGeometry: THREE.BufferGeometry } {
-  const main: number[] = [], satellites: number[] = [];
-  const point = (x: number, y: number, z: number): number[] => [(x-705)/300, (380-y)/300, z];
-  const line = (arr: number[], x1: number, y1: number, x2: number, y2: number, z = 0): void => {
-    arr.push(...point(x1,y1,z), ...point(x2,y2,z));
+  const mainVerts: number[] = [];
+  const satVerts: number[] = [];
+
+  const addRect = (arr: number[], cx: number, cy: number, cz: number, w: number, h: number): void => {
+    const x0 = cx - w / 2;
+    const x1 = cx + w / 2;
+    const y0 = cy - h / 2;
+    const y1 = cy + h / 2;
+    arr.push(
+      x0, y1, cz, x1, y1, cz,
+      x1, y1, cz, x1, y0, cz,
+      x1, y0, cz, x0, y0, cz,
+      x0, y0, cz, x0, y1, cz,
+    );
   };
-  const rect = (arr: number[], x: number, y: number, w: number, h: number, z = 0): void => {
-    line(arr,x,y,x+w,y,z); line(arr,x+w,y,x+w,y+h,z);
-    line(arr,x+w,y+h,x,y+h,z); line(arr,x,y+h,x,y,z);
-  };
-  rect(main,255,70,900,620); line(main,255,115,1155,115);
-  line(main,465,115,465,485); line(main,255,485,1155,485); line(main,255,530,1155,530);
-  rect(satellites,1188,124,222,218,-.16); line(satellites,1188,157,1410,157,-.16);
-  rect(satellites,1198,392,212,190,-.16); line(satellites,1198,425,1410,425,-.16);
-  line(satellites,1155,237,1188,237,-.16); line(satellites,1155,493,1198,493,-.16);
+
+  // Main browser outer frame & top bar
+  addRect(mainVerts, 0, 0, 0, 2.72, 1.72);
+  mainVerts.push(-1.36, 0.68, 0, 1.36, 0.68, 0);
+
+  // Satellite frames & subtle connectivity lines
+  addRect(satVerts, -1.94, -0.10, 0.26, 0.66, 1.12);
+  satVerts.push(-2.27, 0.30, 0.26, -1.61, 0.30, 0.26);
+
+  addRect(satVerts, 1.96, 0.26, 0.22, 0.88, 0.64);
+  satVerts.push(1.52, 0.46, 0.22, 2.40, 0.46, 0.22);
+
+  addRect(satVerts, 1.72, -0.56, 0.34, 0.68, 0.42);
+
+  // Connecting lines from central browser to satellite nodes
+  satVerts.push(
+    -1.36, 0.05, 0.02, -1.61, -0.02, 0.24,
+    -1.36, -0.34, 0.02, -1.61, -0.42, 0.26,
+    1.36, 0.28, 0.02, 1.52, 0.26, 0.20,
+    1.24, -0.48, 0.04, 1.38, -0.54, 0.32,
+  );
+
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(main, 3));
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(mainVerts, 3));
+
   const satelliteGeometry = new THREE.BufferGeometry();
-  satelliteGeometry.setAttribute('position', new THREE.Float32BufferAttribute(satellites, 3));
-  return {geometry, satelliteGeometry};
+  satelliteGeometry.setAttribute('position', new THREE.Float32BufferAttribute(satVerts, 3));
+
+  return { geometry, satelliteGeometry };
 }
 
 /**
@@ -154,6 +252,7 @@ export function createHeroScene(
   const webPositions = new Float32Array(particleCount * 3);
   const seeds = new Float32Array(particleCount * 4);
   const roles = new Float32Array(particleCount * 2);
+  const uiStyles = new Float32Array(particleCount);
 
   // Uniform Fibonacci samples are accepted only when the Natural Earth mask
   // says they are land. Subsampling the full candidate set keeps coverage even
@@ -178,6 +277,7 @@ export function createHeroScene(
     globePositions[placed * 3 + 2] = land[source + 2] * globeRadius;
 
     const target = websiteTargets[placed];
+    uiStyles[placed] = target.style || 0;
     webPositions[placed * 3] = target.x;
     webPositions[placed * 3 + 1] = target.y;
     webPositions[placed * 3 + 2] = target.z;
@@ -194,6 +294,7 @@ export function createHeroScene(
   particleGeometry.setAttribute('aWebPos', new THREE.BufferAttribute(webPositions, 3));
   particleGeometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
   particleGeometry.setAttribute('aRole', new THREE.BufferAttribute(roles, 2));
+  particleGeometry.setAttribute('aUiStyle', new THREE.BufferAttribute(uiStyles, 1));
 
   const uniforms = {
     uTime: { value: 0 },
@@ -214,6 +315,7 @@ export function createHeroScene(
       attribute vec3 aWebPos;
       attribute vec4 aSeed;
       attribute vec2 aRole;
+      attribute float aUiStyle;
 
       uniform float uTime;
       uniform float uPixelRatio;
@@ -227,6 +329,7 @@ export function createHeroScene(
       varying float vSilver;
       varying float vSeed;
       varying float vGold;
+      varying float vUiStyle;
 
       mat2 rot2(float a) {
         float c = cos(a), s = sin(a);
@@ -282,23 +385,23 @@ export function createHeroScene(
         float globeDepth = max(0.0, facing);
         float globeBright = aRole.x * front * mix(0.88, 1.0, globeDepth);
         float webBright = abs(aRole.y) * mix(1.0, uSatellites, isSatellite);
-        // A quiet terminal shimmer and a slowly scanning editor line add life
-        // without moving the code or increasing the number of draw calls.
-        float terminal = 1.0 - smoothstep(-0.54, -0.26, aWebPos.y);
-        float scanY = 0.45 - mod(uTime * 0.06, 0.95);
-        float activeLine = exp(-abs(aWebPos.y - scanY) * 45.0) * (1.0 - terminal);
-        webBright *= 0.95 + terminal * 0.05 * sin(uTime * 1.8 + aSeed.w * 6.28) + activeLine * 0.08;
-        // Specific particle groups form the editor and terminal cursors. The
-        // terminal's build and git rows alternate gently, as if receiving logs.
-        vec2 ui = vec2(aWebPos.x * 300.0 + 705.0, 380.0 - aWebPos.y * 300.0);
-        float cursorEditor = step(743.0, ui.x) * step(ui.x, 749.0) * step(421.0, ui.y) * step(ui.y, 442.0);
-        float cursorTerminal = step(403.0, ui.x) * step(ui.x, 409.0) * step(642.0, ui.y) * step(ui.y, 663.0);
-        float blink = 0.25 + 0.75 * step(0.0, sin(uTime * 3.2));
-        webBright *= mix(1.0, blink, max(cursorEditor, cursorTerminal));
-        float logRow = step(578.0, ui.y) * step(ui.y, 600.0) * step(ui.x, 650.0);
-        webBright *= 1.0 - logRow * (0.08 + 0.08 * sin(uTime * 1.1));
-        float previewPulse = step(1188.0, ui.x) * step(300.0, ui.y) * step(ui.y, 330.0);
-        webBright *= 1.0 + previewPulse * 0.08 * sin(uTime * 1.3);
+        // Animate content only. Frame and connector particles keep their positions.
+        float cursor = 1.0 - step(.25, abs(aUiStyle - 4.0));
+        float folder = 1.0 - step(.25, abs(aUiStyle - 5.0));
+        float terminal = 1.0 - step(.25, abs(aUiStyle - 6.0));
+        float preview = 1.0 - step(.25, abs(aUiStyle - 7.0));
+        float syntax = 1.0 - step(.25, abs(aUiStyle - 1.0));
+        float blink = mix(.18, 1.0, step(0.0, sin(uTime * 3.1)));
+        float expansion = .7 + .3 * smoothstep(-.5,.5,sin(uTime * .8));
+        float typing = .75 + .25 * smoothstep(-.6,.6,sin(uTime * 1.4 + aWebPos.x * 5.0));
+        float codeLine = (1.0 - step(.028, abs(aWebPos.y + .537))) * step(-1.1, aWebPos.x) * step(aWebPos.x, -.37) * (1.0 - isSatellite);
+        float typedTo = -1.1 + .73 * fract(uTime * .20);
+        float typed = .3 + .7 * (1.0 - smoothstep(typedTo, typedTo + .04, aWebPos.x));
+        webBright *= mix(1.0, typed, codeLine * (1.0 - cursor));
+        webBright *= mix(1.0, blink, cursor) * mix(1.0, expansion, folder);
+        webBright *= mix(1.0, .8 + .2 * sin(uTime * 1.3), terminal);
+        webBright *= mix(1.0, .9 + .1 * sin(uTime * 1.5), preview) * mix(1.0, typing, syntax);
+        vUiStyle = aUiStyle;
         float baseAlpha = mix(globeBright * 1.5, webBright, localMorph);
 
         float twinkle = 0.82 + 0.18 * sin(uTime * (1.6 + aSeed.w * 2.1) + aSeed.z * 25.0);
@@ -318,6 +421,8 @@ export function createHeroScene(
       varying float vSilver;
       varying float vSeed;
       varying float vGold;
+      varying float vUiStyle;
+      uniform float uMorph;
 
       void main() {
         vec2 uv = gl_PointCoord - vec2(0.5);
@@ -333,6 +438,11 @@ export function createHeroScene(
         vec3 accentGold = vec3(1.0, 0.788, 0.157);
         vec3 color = mix(coolSilver, pureWhite, clamp(core * 0.85 + vSilver * 0.25, 0.0, 1.0));
         color = mix(color, accentGold, vGold * (1.0 - core * 0.35));
+        vec3 syntaxColor = color;
+        if (vUiStyle > .5 && vUiStyle < 1.5) syntaxColor = vec3(.55,.74,1.0);
+        else if (vUiStyle > 1.5 && vUiStyle < 2.5) syntaxColor = vec3(1.0,.80,.35);
+        else if (vUiStyle > 2.5 && vUiStyle < 3.5) syntaxColor = vec3(.68,.90,.75);
+        color = mix(color, syntaxColor, uMorph * .65);
 
         gl_FragColor = vec4(color, clamp(intensity, 0.0, 1.0));
       }
