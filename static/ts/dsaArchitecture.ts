@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import gsap from 'gsap';
+import {adaptiveMobilePixelRatio, isMobilePerformanceTarget} from './mobilePerformance';
 
 /** Animated architectural wordmark, isolated to the DSA exhibition panel. */
 export function initDsaArchitecture(): void {
@@ -15,7 +16,8 @@ export function initDsaArchitecture(): void {
   try {
     renderer = new THREE.WebGLRenderer({alpha:true, antialias:true, powerPreference:'low-power'});
   } catch { return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const sampleFrame=isMobilePerformanceTarget()?adaptiveMobilePixelRatio(ratio=>renderer.setPixelRatio(ratio)):null;
+  if(!sampleFrame) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -32,10 +34,11 @@ export function initDsaArchitecture(): void {
   let visible = false, entered = false, loaded = false, frame = 0;
   let targetX = 0, targetY = 0, currentX = 0, currentY = 0;
   let size = new THREE.Vector3(2,1,1);
-  const requestRender = (): void => { if (visible && !frame) frame = requestAnimationFrame(render); };
-  function render(): void {
+  const requestRender = (): void => { if (visible && !document.hidden && !frame) frame = requestAnimationFrame(render); };
+  function render(time:number): void {
     frame = 0;
-    if (!visible) return;
+    if (!visible || document.hidden) return;
+    sampleFrame?.(time);
     currentX += (targetX-currentX)*.08; currentY += (targetY-currentY)*.08;
     pivot.rotation.x = currentY; pivot.rotation.z = currentX;
     renderer.render(scene,camera);
@@ -80,6 +83,7 @@ export function initDsaArchitecture(): void {
     else if(frame){cancelAnimationFrame(frame);frame=0;}
   }, {threshold:[0,.3,.5]});
   observer.observe(panel);
+  document.addEventListener('visibilitychange', () => {if(document.hidden && frame){cancelAnimationFrame(frame);frame=0;}else if(!document.hidden)requestRender();});
   const resizeObserver = new ResizeObserver(resize); resizeObserver.observe(host); resize();
   if (!reduced && matchMedia('(pointer:fine)').matches) {
     panel.addEventListener('pointermove', event => {

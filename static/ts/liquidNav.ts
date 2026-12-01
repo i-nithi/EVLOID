@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import {isMobilePerformanceTarget} from './mobilePerformance';
 
 /** Navigation glass stays in HTML so it remains readable and accessible. */
 export function initLiquidNav(): void {
@@ -9,6 +10,7 @@ export function initLiquidNav(): void {
   const droplet = nav?.querySelector<HTMLElement>('.nav-droplet');
   if (!nav || !glass || !ripple || !links || !droplet) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touchMobile = isMobilePerformanceTarget();
   let positioned = false;
   let move: gsap.core.Tween | null = null;
   const updateDroplet = (): void => {
@@ -29,9 +31,10 @@ export function initLiquidNav(): void {
   // changes contrast once it occupies most of the capsule.
   const lightPanel = document.querySelector<HTMLElement>('.lab-panel--dsa');
   const work = document.querySelector<HTMLElement>('.proof');
-  let scheduled = 0, lastY=scrollY, lastTime=performance.now(), lastVelocity=0;
+  let scheduled = 0, contrastTimer = 0, lastContrast = 0, lastY=scrollY, lastTime=performance.now(), lastVelocity=0;
   const updateContrast = (): void => {
     scheduled=0;
+    lastContrast=performance.now();
     const box=nav.getBoundingClientRect(), midY=box.top+box.height/2;
     const rect=lightPanel?.getBoundingClientRect();
     const samples=[.2,.5,.8].map(t=>box.left+box.width*t);
@@ -50,11 +53,16 @@ export function initLiquidNav(): void {
     }).length;
     nav.classList.toggle('is-light', within>=2 || lightWork || lightSamples>=2);
   };
-  const schedule = (): void => {if(!scheduled) scheduled=requestAnimationFrame(updateContrast);};
+  const schedule = (): void => {
+    if (scheduled || contrastTimer) return;
+    const delay = touchMobile ? Math.max(0, 140 - (performance.now() - lastContrast)) : 0;
+    if (delay) contrastTimer = window.setTimeout(() => {contrastTimer=0; scheduled=requestAnimationFrame(updateContrast);}, delay);
+    else scheduled=requestAnimationFrame(updateContrast);
+  };
   window.addEventListener('resize',()=>{updateDroplet();schedule();},{passive:true});
   window.addEventListener('scroll',()=>{
     schedule();
-    if(reduced) return;
+    if(reduced || touchMobile) return;
     const now=performance.now(), elapsed=Math.max(16,now-lastTime);
     const velocity=Math.min(1,Math.abs(scrollY-lastY)/elapsed/3);
     lastY=scrollY;lastTime=now;
@@ -65,7 +73,7 @@ export function initLiquidNav(): void {
   },{passive:true});
   if(work) new MutationObserver(schedule).observe(work,{attributes:true,attributeFilter:['class']});
   schedule();
-  if(reduced) return;
+  if(reduced || touchMobile) return;
   nav.addEventListener('pointermove',event=>{
     const rect=nav.getBoundingClientRect();
     const x=(event.clientX-rect.left)/rect.width, y=(event.clientY-rect.top)/rect.height;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
+import {adaptiveMobilePixelRatio, isMobilePerformanceTarget} from './mobilePerformance';
 
 /** A self-contained product stage for the Mfalmion panel. */
 export function initRoyalGambit(): void {
@@ -23,14 +24,16 @@ export function initRoyalGambit(): void {
   let smoothX = 0;
   let smoothY = 0;
   let entrance: gsap.core.Timeline | null = null;
+  let sampleFrame: ((time:number)=>void) | null = null;
   const state = {reveal: reduced ? 1 : 0, tilt: reduced ? 1 : 0};
   const title = panel.querySelector<HTMLElement>('.gambit-title-mask h3');
   const tagline = panel.querySelector<HTMLElement>('.gambit-tagline');
   const details = panel.querySelectorAll<HTMLElement>('.gambit-topline span, .gambit-details, .gambit-repository');
 
-  const render = (): void => {
+  const render = (time:number): void => {
     raf = 0;
-    if (!visible || !renderer || !scene || !camera || !ivory || !obsidian) return;
+    if (!visible || document.hidden || !renderer || !scene || !camera || !ivory || !obsidian) return;
+    sampleFrame?.(time);
     smoothX += (pointerX - smoothX) * .07;
     smoothY += (pointerY - smoothY) * .07;
     const tilt = THREE.MathUtils.degToRad(28 * state.tilt);
@@ -46,7 +49,7 @@ export function initRoyalGambit(): void {
     renderer.render(scene, camera);
     if (!reduced && (Math.abs(pointerX-smoothX) > .001 || Math.abs(pointerY-smoothY) > .001 || (entrance?.isActive() ?? false))) raf = requestAnimationFrame(render);
   };
-  const requestRender = (): void => {if (!raf) raf = requestAnimationFrame(render);};
+  const requestRender = (): void => {if (visible && !document.hidden && !raf) raf = requestAnimationFrame(render);};
 
   const resize = (): void => {
     if (!renderer || !camera) return;
@@ -82,7 +85,7 @@ export function initRoyalGambit(): void {
   const observer = new IntersectionObserver(entries => {
     visible = entries[0]?.intersectionRatio > .22;
     if (visible) enter();
-    else {pointerX = 0; pointerY = 0;}
+    else {pointerX = 0; pointerY = 0;if(raf){cancelAnimationFrame(raf);raf=0;}}
   }, {threshold: [0, .22, .35]});
   observer.observe(panel);
 
@@ -94,8 +97,9 @@ export function initRoyalGambit(): void {
     requestRender();
   };
   const pointerLeave = (): void => {pointerX = 0; pointerY = 0; requestRender();};
-  panel.addEventListener('pointermove', pointerMove);
-  panel.addEventListener('pointerleave', pointerLeave);
+  if(matchMedia('(pointer:fine)').matches){panel.addEventListener('pointermove', pointerMove);panel.addEventListener('pointerleave', pointerLeave);}
+  const onVisibility = ():void => {if(document.hidden && raf){cancelAnimationFrame(raf);raf=0;}else if(!document.hidden)requestRender();};
+  document.addEventListener('visibilitychange',onVisibility);
   const resizeObserver = new ResizeObserver(resize);
   const dispose = (): void => {
     cancelAnimationFrame(raf);
@@ -103,6 +107,7 @@ export function initRoyalGambit(): void {
     resizeObserver.disconnect();
     panel.removeEventListener('pointermove', pointerMove);
     panel.removeEventListener('pointerleave', pointerLeave);
+    document.removeEventListener('visibilitychange',onVisibility);
     entrance?.kill();
     for (const model of [ivory, obsidian]) model?.traverse(object => {
       if (!(object instanceof THREE.Mesh)) return;
@@ -121,7 +126,8 @@ export function initRoyalGambit(): void {
 
   try {
     renderer = new THREE.WebGLRenderer({alpha: true, antialias: true, powerPreference: 'high-performance'});
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, matchMedia('(max-width: 600px)').matches ? 1.25 : 1.75));
+    if(isMobilePerformanceTarget()) sampleFrame=adaptiveMobilePixelRatio(ratio=>renderer?.setPixelRatio(ratio));
+    else renderer.setPixelRatio(Math.min(devicePixelRatio || 1, matchMedia('(max-width: 600px)').matches ? 1.25 : 1.75));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = .87;

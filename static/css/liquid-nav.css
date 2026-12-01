@@ -38,3 +38,7 @@
   .mobile-drawer{top:calc(max(16px,env(safe-area-inset-top)) + 72px);bottom:auto;max-height:calc(100dvh - max(16px,env(safe-area-inset-top)) - 88px);transform:translateY(-12px) scale(.98);transform-origin:top center}
   .mobile-drawer.is-open{transform:translateY(0) scale(1)}
 }
+@media(max-width:900px) and (pointer:coarse){
+  .masthead__glass,.masthead.is-light .masthead__glass{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);will-change:auto}
+  .mobile-drawer{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+}

@@ -2,12 +2,15 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {createHeroEther} from './heroEther';
+import {adaptiveMobilePixelRatio, isMobilePerformanceTarget} from './mobilePerformance';
 
 export interface PromiseHeroController {ready:Promise<boolean>;start():void;setScrollProgress(value:number):void;dispose():void;}
 
 /** Both sculptures occupy the same transparent scene and share its studio lights. */
 export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduced:boolean):PromiseHeroController {
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+  const mobileQuality=isMobilePerformanceTarget();
+  const sampleFrame=mobileQuality?adaptiveMobilePixelRatio(ratio=>renderer.setPixelRatio(ratio)):null;
   renderer.setClearColor(0,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
   const scene=new THREE.Scene(),camera=new THREE.OrthographicCamera();camera.position.set(0,4.3,4);camera.lookAt(0,0,0);camera.updateMatrixWorld();
   const pmrem=new THREE.PMREMGenerator(renderer), room=new RoomEnvironment();const environment=pmrem.fromScene(room,.07).texture;scene.environment=environment;room.dispose();pmrem.dispose();
@@ -28,6 +31,7 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
   const smooth=(t:number)=>{t=THREE.MathUtils.clamp(t,0,1);return 1-Math.pow(1-t,3);};
   function render(time:number):void{
     frame=0;if(disposed||!visible||document.hidden)return;
+    sampleFrame?.(time);
     const delta=last?Math.min((time-last)/1000,.1):0;last=time;
     if(animating){
       elapsed+=delta;
@@ -46,10 +50,10 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
   }
   function resize():void{
     const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight),aspect=w/h;
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,w<700?1.2:1.5));renderer.setSize(w,h,false);
+    if(!mobileQuality)renderer.setPixelRatio(Math.min(devicePixelRatio||1,w<700?1.2:1.5));renderer.setSize(w,h,false);
     const viewWidth=w<600?1.7:w<950?2.4:Math.max(3,w/480),height=viewWidth/aspect;
     camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=height/2;camera.bottom=-height/2;camera.updateProjectionMatrix();ether?.resize(w,h,viewWidth,height);
-    const sculptY=w<600?.365:w<950?.445:.54;
+    const sculptY=w<600?.43:w<950?.445:.54;
     pivot.position.copy(up).multiplyScalar((.5-sculptY)*height);
     if(typeModel){
       const y=w<600?.205:w<950?.30:.35;
@@ -84,7 +88,8 @@ export function initPromiseHero(canvas:HTMLCanvasElement,hero:HTMLElement,reduce
   const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas);resize();
   const onVisibility=()=>{if(!document.hidden){last=0;requestRender();}else if(frame){cancelAnimationFrame(frame);frame=0;last=0;}};document.addEventListener('visibilitychange',onVisibility);
   const onMove=(event:PointerEvent)=>{if(reduced||event.pointerType!=='mouse')return;const b=hero.getBoundingClientRect();ether?.move(event,b);if(!animating){targetX=THREE.MathUtils.clamp(((event.clientX-b.left)/b.width-.5)*.035,-.0175,.0175);targetY=THREE.MathUtils.clamp(((event.clientY-b.top)/b.height-.5)*.035,-.0175,.0175);}requestRender();};
-  const onLeave=()=>{ether?.leave();targetX=0;targetY=0;requestRender();};hero.addEventListener('pointermove',onMove,{passive:true});hero.addEventListener('pointerleave',onLeave);
+  const onLeave=()=>{ether?.leave();targetX=0;targetY=0;requestRender();};
+  if(matchMedia('(hover: hover) and (pointer: fine)').matches){hero.addEventListener('pointermove',onMove,{passive:true});hero.addEventListener('pointerleave',onLeave);}
   function start():void{if(reduced||started)return;if(!model||!mixer){pending=true;return;}started=true;pending=false;elapsed=0;handsStarted=false;model.visible=false;animating=true;last=0;requestRender();}
   return {ready,start,setScrollProgress(){},dispose(){disposed=true;if(frame)cancelAnimationFrame(frame);observer.disconnect();resizeObserver.disconnect();document.removeEventListener('visibilitychange',onVisibility);hero.removeEventListener('pointermove',onMove);hero.removeEventListener('pointerleave',onLeave);for(const group of [model,typeModel])group?.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());}});ether?.dispose();environment.dispose();renderer.dispose();}};
 }

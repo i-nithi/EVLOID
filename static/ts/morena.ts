@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import gsap from 'gsap';
+import {adaptiveMobilePixelRatio, isMobilePerformanceTarget} from './mobilePerformance';
 
 /** The device and its controls are loaded from the authored Blender model. */
 export function initMorena(): void {
@@ -14,7 +15,9 @@ export function initMorena(): void {
   const info=panel.querySelector<HTMLElement>('[data-morena-info]');
   let renderer:THREE.WebGLRenderer;
   try {renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});} catch{return;}
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const mobileQuality=isMobilePerformanceTarget();
+  const sampleFrame=mobileQuality?adaptiveMobilePixelRatio(ratio=>renderer.setPixelRatio(ratio)):null;
+  if(!mobileQuality)renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
   const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera();camera.up.set(0,0,-1);
   scene.add(new THREE.HemisphereLight(0xfff6eb,0x6e5b50,2.5));
@@ -28,9 +31,13 @@ export function initMorena(): void {
   let button:THREE.Object3D|undefined, pad:THREE.Object3D|undefined, graphics:THREE.Object3D|undefined;
   let sweep:THREE.Object3D|undefined, wave:THREE.Object3D|undefined, status:THREE.Object3D|undefined;
   let screenMaterials:THREE.MeshStandardMaterial[]=[];
-  const requestRender=():void=>{if(visible&&!raf)raf=requestAnimationFrame(render);};
+  let lastDraw=0;
+  const requestRender=():void=>{if(visible&&!document.hidden&&!raf)raf=requestAnimationFrame(render);};
   function render(time:number):void{
-    raf=0;if(!visible)return;
+    raf=0;if(!visible||document.hidden)return;
+    sampleFrame?.(time);
+    if(mobileQuality && activated && time-lastDraw<30){requestRender();return;}
+    lastDraw=time;
     currentX+=(targetX-currentX)*.07;currentY+=(targetY-currentY)*.07;
     pivot.rotation.z=currentX; pivot.rotation.x=currentY;
     if(activated&&!reduced){
@@ -82,6 +89,7 @@ export function initMorena(): void {
     loaded=true;host.classList.add('has-webgl');resize();enter();requestRender();
   },undefined,()=>{renderer.domElement.remove();renderer.dispose();});
   const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting&&entries[0].intersectionRatio>=.3;if(visible){enter();requestRender();}else if(raf){cancelAnimationFrame(raf);raf=0;}},{threshold:[0,.3,.5]});observer.observe(panel);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0;}else if(!document.hidden)requestRender();});
   new ResizeObserver(resize).observe(host);resize();
   if(!reduced&&matchMedia('(pointer:fine)').matches){panel.addEventListener('pointermove',event=>{if(!entered)return;const r=panel.getBoundingClientRect();targetX=THREE.MathUtils.clamp(((event.clientX-r.left)/r.width-.5)*.1047,-.0524,.0524);targetY=THREE.MathUtils.clamp(((event.clientY-r.top)/r.height-.5)*.1047,-.0524,.0524);requestRender();});panel.addEventListener('pointerleave',()=>{targetX=0;targetY=0;requestRender();});host.addEventListener('pointerdown',event=>{const r=host.getBoundingClientRect();press((event.clientX-r.left)/r.width>.7?button:pad);});}
 }

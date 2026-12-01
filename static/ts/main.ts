@@ -9,6 +9,7 @@ import { initRoyalGambit } from "./royalGambit";
 import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
 import { initMorena } from "./morena";
+import { initNearViewport, isMobilePerformanceTarget } from "./mobilePerformance";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -129,12 +130,13 @@ function initScrollProgressAndNav(): void {
   const masthead = document.getElementById("masthead");
   const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-nav-link]"));
   const sections = Array.from(document.querySelectorAll<HTMLElement>("main section[id]"));
+  const mobileQuality = isMobilePerformanceTarget();
 
   const updateScrollUI = (): void => {
     if (masthead) {
       masthead.classList.toggle("is-scrolled", window.scrollY > 24);
     }
-    if (progressBar) {
+    if (progressBar && !mobileQuality) {
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
       const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
       progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
@@ -532,6 +534,7 @@ function initProofOfWork(): void {
     const buttons = gsap.utils.toArray<HTMLButtonElement>('[data-proof-nav]', section);
     const counter = section.querySelector<HTMLElement>('[data-proof-count]');
     const progress = section.querySelector<HTMLElement>('[data-proof-progress]');
+    const mobileQuality = isMobilePerformanceTarget();
     let active = -1;
     const setActive = (index: number): void => {
       if (index === active) return;
@@ -556,7 +559,7 @@ function initProofOfWork(): void {
           scale: Math.max(.42, 1 - distance * .52),
           opacity: neighboringVisibility,
           zIndex: Math.round(10 - distance * 5),
-          filter: `brightness(${Math.max(.54, 1 - distance * .46)}) saturate(${Math.max(.78, 1 - distance * .22)})`,
+          ...(mobileQuality ? {} : {filter: `brightness(${Math.max(.54, 1 - distance * .46)}) saturate(${Math.max(.78, 1 - distance * .22)})`}),
         });
       });
     };
@@ -586,8 +589,8 @@ function initProofOfWork(): void {
       {rotationX:0, scaleY:1, duration:.43}, .25);
     if (backgroundLayer) transition.fromTo(backgroundLayer, {opacity:0}, {opacity:1, duration:.55}, .2);
     if (film) transition.fromTo(film,
-      {opacity:0, y:48, scale:.96, filter:'blur(5px)'},
-      {opacity:1, y:0, scale:1, filter:'blur(0px)', duration:.22}, .59);
+      {opacity:0, y:48, scale:.96, ...(mobileQuality ? {} : {filter:'blur(5px)'})},
+      {opacity:1, y:0, scale:1, ...(mobileQuality ? {} : {filter:'blur(0px)'}), duration:.22}, .59);
     transition.fromTo(label,
       {clipPath:'inset(0 0 100% 0)', y:18},
       {clipPath:'inset(0 0 0% 0)', y:0, duration:.2}, .61);
@@ -697,7 +700,7 @@ function initEngineeringLab(): void {
       scrollTrigger: {
         trigger: viewport, start: 'top top',
         end: () => `+=${window.innerHeight * (panels.length - 1)}`,
-        pin: true, scrub: .45, anticipatePin: 1, invalidateOnRefresh: true,
+        pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
         onUpdate(self) {
           const room = Math.min(panels.length - 1, Math.round(self.progress * (panels.length - 1)));
           if (indicator) indicator.textContent = `${String(room + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
@@ -736,7 +739,7 @@ function initEngineeringLab(): void {
   });
 }
 document.addEventListener('DOMContentLoaded', initEngineeringLab);
-document.addEventListener('DOMContentLoaded', initRoyalGambit);
-document.addEventListener('DOMContentLoaded', initDsaArchitecture);
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-royal-gambit]', initRoyalGambit));
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-dsa]', initDsaArchitecture));
 document.addEventListener('DOMContentLoaded', initLiquidNav);
-document.addEventListener('DOMContentLoaded', initMorena);
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-morena]', initMorena));

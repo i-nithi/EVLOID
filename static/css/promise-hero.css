@@ -37,7 +37,7 @@
  .hero__wordmark{font-size:clamp(2.35rem,18vw,7rem);letter-spacing:-.035em}
  .hero__eyebrow{left:6%;top:14%;font-size:.58rem}
  .hero__stage{top:19%;height:35%}
- .hero__promise-fallback{width:260%;height:185%}
+ .hero__promise-fallback{top:56.5%;width:260%;height:185%}
  .hero__promise-message{top:60%}
  .hero__tagline{font-size:clamp(1.8rem,7.4vw,2.45rem)}
  .hero__lower{left:6%;right:6%;bottom:max(110px,14%);display:block}
