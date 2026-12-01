@@ -46,7 +46,7 @@
   pointer-events: none;
   background:
     radial-gradient(ellipse 56% 44% at 50% 45%, rgba(5, 5, 5, 0.62) 0%, rgba(5, 5, 5, 0.26) 54%, rgba(5, 5, 5, 0) 100%),
-    linear-gradient(180deg, rgba(5, 5, 5, 0.5) 0%, rgba(5, 5, 5, 0) 20%, rgba(5, 5, 5, 0) 76%, #050505 100%);
+    linear-gradient(180deg, rgba(5, 5, 5, 0.5) 0%, rgba(5, 5, 5, 0) 20%, rgba(5, 5, 5, 0) 76%, rgba(5, 5, 5, 0.65) 100%);
 }
 
 /* Minimal monochrome fallback when WebGL is unavailable */
@@ -208,7 +208,7 @@
   font-size: clamp(0.8rem, 0.78rem + 0.14vw, 0.92rem);
   font-weight: 400;
   line-height: 1.62;
-  color: rgba(218, 222, 230, 0.68);
+  color: rgba(230, 233, 239, 0.88);
 }
 
 .hero__actions {

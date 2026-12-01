@@ -327,9 +327,9 @@ function buildWireframeLines(): { geometry: THREE.BufferGeometry; satelliteGeome
 function buildOrbitalRings(radius: number): THREE.Group {
   const rings = new THREE.Group();
   const specs = [
-    { r: radius * 1.24, tiltX: 1.18, tiltZ: 0.34, opacity: 0.26, segments: 128, angles: [0.4, 3.6] },
-    { r: radius * 1.40, tiltX: 1.42, tiltZ: -0.52, opacity: 0.18, segments: 128, angles: [1.5, 4.9] },
-    { r: radius * 1.56, tiltX: 0.92, tiltZ: 0.88, opacity: 0.12, segments: 128, angles: [2.7] },
+    { r: radius * 1.24, tiltX: 1.18, tiltZ: 0.34, opacity: 0.40, segments: 128, angles: [0.4, 3.6] },
+    { r: radius * 1.40, tiltX: 1.42, tiltZ: -0.52, opacity: 0.29, segments: 128, angles: [1.5, 4.9] },
+    { r: radius * 1.56, tiltX: 0.92, tiltZ: 0.88, opacity: 0.21, segments: 128, angles: [2.7] },
   ];
 
   for (const spec of specs) {
@@ -407,7 +407,7 @@ export function createHeroScene(
   scene.add(root);
 
   const lowerPower = mobileQuality || (navigator.hardwareConcurrency || 4) < 8;
-  const particleCount = lowerPower ? 3400 : 6200;
+  const particleCount = lowerPower ? 3700 : 6900;
   const dustCount = lowerPower ? 180 : 340;
   const globeRadius = 1.48;
 
@@ -420,28 +420,22 @@ export function createHeroScene(
 
   // Distribute globe points using a Fibonacci sphere biased toward landmass & coastline density.
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  let placed = 0;
-  let sampleIdx = 0;
-  const maxAttempts = particleCount * 6;
-
-  while (placed < particleCount && sampleIdx < maxAttempts) {
-    const t = (sampleIdx + 0.5) / maxAttempts;
-    const y = 1 - 2 * t;
+  // Stratify latitude first so preferential land sampling cannot exhaust the
+  // particle budget before reaching the southern hemisphere.
+  for (let placed = 0; placed < particleCount; placed += 1) {
+    const y = 1 - 2 * ((placed + 0.5) / particleCount);
     const r = Math.sqrt(Math.max(0, 1 - y * y));
-    const phi = goldenAngle * sampleIdx;
-    const nx = Math.cos(phi) * r;
-    const nz = Math.sin(phi) * r;
-    sampleIdx += 1;
-
-    const elev = continentElevation(nx, y, nz);
-    const isLand = elev > 0.16;
-    const isCoast = Math.abs(elev - 0.16) < 0.055;
-    const isGraticule = Math.abs(Math.sin(Math.atan2(nz, nx) * 6)) < 0.045 || Math.abs(Math.sin(Math.asin(y) * 6)) < 0.045;
-
-    // Prioritize continents, coastlines, and faint spherical graticule arcs over open ocean.
-    const keepChance = isCoast ? 0.96 : isLand ? 0.72 : isGraticule ? 0.18 : 0.045;
-    if (Math.random() > keepChance && maxAttempts - sampleIdx > particleCount - placed) {
-      continue;
+    let nx = 0, nz = 0, isLand = false, isCoast = false;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      const phi = goldenAngle * placed + attempt * 2.399963;
+      nx = Math.cos(phi) * r;
+      nz = Math.sin(phi) * r;
+      const elev = continentElevation(nx, y, nz);
+      isLand = elev > 0.16;
+      isCoast = Math.abs(elev - 0.16) < 0.055;
+      const isGraticule = Math.abs(Math.sin(Math.atan2(nz, nx) * 6)) < 0.045 || Math.abs(Math.sin(Math.asin(y) * 6)) < 0.045;
+      const keepChance = isCoast ? 0.96 : isLand ? 0.72 : isGraticule ? 0.18 : 0.045;
+      if (Math.random() < keepChance) break;
     }
 
     const radiusJitter = globeRadius * (isCoast ? 1.004 : 0.992 + Math.random() * 0.016);
@@ -459,11 +453,10 @@ export function createHeroScene(
     seeds[placed * 4 + 2] = Math.random();
     seeds[placed * 4 + 3] = Math.random();
 
-    const globeLum = isCoast ? 1.0 : isLand ? 0.78 + Math.random() * 0.22 : 0.34;
+    const globeLum = isCoast ? 1.0 : isLand ? 0.78 + Math.random() * 0.22 : 0.48;
     roles[placed * 2] = globeLum;
     roles[placed * 2 + 1] = target.brightness * (target.isSatellite > 0.5 ? -1 : 1);
 
-    placed += 1;
   }
 
   const particleGeometry = new THREE.BufferGeometry();
@@ -553,9 +546,9 @@ export function createHeroScene(
 
         // Depth-aware lighting & Phase 3 satellite fade.
         float globeDepth = smoothstep(-1.45, 1.45, globePos.z);
-        float globeBright = aRole.x * mix(0.28, 1.0, globeDepth);
+        float globeBright = aRole.x * mix(0.40, 1.0, globeDepth);
         float webBright = abs(aRole.y) * mix(1.0, uSatellites, isSatellite);
-        float baseAlpha = mix(globeBright, webBright, localMorph);
+        float baseAlpha = mix(globeBright * 1.5, webBright, localMorph);
 
         float twinkle = 0.82 + 0.18 * sin(uTime * (1.6 + aSeed.w * 2.1) + aSeed.z * 25.0);
         vAlpha = clamp(baseAlpha * twinkle + arc * 0.16, 0.0, 1.0);
@@ -563,7 +556,7 @@ export function createHeroScene(
         vSeed = aSeed.w;
         vGold = step(0.935, aSeed.z) * step(0.65, aRole.x);
 
-        float baseSize = mix(11.0 + aRole.x * 7.5, 9.5 + abs(aRole.y) * 5.0, localMorph);
+        float baseSize = mix(12.0 + aRole.x * 8.2, 9.5 + abs(aRole.y) * 5.0, localMorph);
         gl_PointSize = clamp((baseSize + arc * 5.0 + vGold * 3.0) * uPixelRatio / max(1.0, -mvPosition.z), 1.4, 15.0);
       }
     `,
@@ -581,7 +574,7 @@ export function createHeroScene(
         if (d > 0.5) discard;
 
         float core = exp(-d * d * 18.0);
-        float halo = smoothstep(0.5, 0.05, d) * 0.42;
+        float halo = smoothstep(0.5, 0.05, d) * 0.50;
         float intensity = (core + halo) * vAlpha;
 
         vec3 pureWhite = vec3(1.0, 1.0, 1.0);
