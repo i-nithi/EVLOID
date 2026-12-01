@@ -258,9 +258,9 @@ function buildWireframeLines(): { geometry: THREE.BufferGeometry; satelliteGeome
 function buildOrbitalRings(radius: number): THREE.Group {
   const rings = new THREE.Group();
   const specs = [
-    { r: radius * 1.24, tiltX: 1.18, tiltZ: 0.34, opacity: 0.40, segments: 128, angles: [0.4, 3.6] },
-    { r: radius * 1.40, tiltX: 1.42, tiltZ: -0.52, opacity: 0.29, segments: 128, angles: [1.5, 4.9] },
-    { r: radius * 1.56, tiltX: 0.92, tiltZ: 0.88, opacity: 0.21, segments: 128, angles: [2.7] },
+    { r: radius * 1.24, tiltX: 1.18, tiltZ: 0.34, opacity: 0.48, segments: 128, angles: [0.4, 3.6] },
+    { r: radius * 1.40, tiltX: 1.42, tiltZ: -0.52, opacity: 0.35, segments: 128, angles: [1.5, 4.9] },
+    { r: radius * 1.56, tiltX: 0.92, tiltZ: 0.88, opacity: 0.26, segments: 128, angles: [2.7] },
   ];
 
   for (const spec of specs) {
@@ -343,7 +343,7 @@ export function createHeroScene(
   scene.add(root);
 
   const lowerPower = mobileQuality || (navigator.hardwareConcurrency || 4) < 8;
-  const particleCount = lowerPower ? 3700 : 6900;
+  const particleCount = lowerPower ? 5400 : 10800;
   const dustCount = lowerPower ? 180 : 340;
   const globeRadius = 1.48;
 
@@ -354,45 +354,38 @@ export function createHeroScene(
   const seeds = new Float32Array(particleCount * 4);
   const roles = new Float32Array(particleCount * 2);
 
-  // Distribute globe points using a Fibonacci sphere biased toward landmass & coastline density.
+  // Uniform Fibonacci samples are accepted only when the Natural Earth mask
+  // says they are land. Subsampling the full candidate set keeps coverage even
+  // across all latitudes instead of filling the budget from north to south.
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-  // Stratify latitude first so preferential land sampling cannot exhaust the
-  // particle budget before reaching the southern hemisphere.
-  for (let placed = 0; placed < particleCount; placed += 1) {
-    const y = 1 - 2 * ((placed + 0.5) / particleCount);
-    const r = Math.sqrt(Math.max(0, 1 - y * y));
-    let nx = 0, nz = 0, isLand = false, isCoast = false;
+  const candidateCount = particleCount * 8;
+  const land: number[] = [];
+  for (let i = 0; i < candidateCount; i += 1) {
+    const y = 1 - 2 * ((i + 0.5) / candidateCount);
+    const radial = Math.sqrt(Math.max(0, 1 - y * y));
+    const phi = goldenAngle * i;
+    const nx = Math.cos(phi) * radial, nz = Math.sin(phi) * radial;
     const lat = Math.asin(y) * 180 / Math.PI;
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      const phi = goldenAngle * placed + attempt * 2.399963;
-      nx = Math.cos(phi) * r;
-      nz = Math.sin(phi) * r;
-      const lon = Math.atan2(nz, nx) * 180 / Math.PI;
-      isLand = isEarthLand(lon, lat);
-      isCoast = isEarthLand(lon + 1, lat) !== isLand || isEarthLand(lon - 1, lat) !== isLand ||
-        isEarthLand(lon, lat + 1) !== isLand || isEarthLand(lon, lat - 1) !== isLand;
-      if (Math.random() < (isCoast ? 0.98 : isLand ? 0.65 : 0.10)) break;
-    }
-
-    const radiusJitter = globeRadius * (isCoast ? 1.004 : 0.992 + Math.random() * 0.016);
-    globePositions[placed * 3] = nx * radiusJitter;
-    globePositions[placed * 3 + 1] = y * radiusJitter;
-    globePositions[placed * 3 + 2] = nz * radiusJitter;
+    const lon = Math.atan2(nz, nx) * 180 / Math.PI;
+    if (isEarthLand(lon, lat)) land.push(nx, y, nz);
+  }
+  const landCount = land.length / 3;
+  for (let placed = 0; placed < particleCount; placed += 1) {
+    const source = Math.floor((placed + 0.5) * landCount / particleCount) * 3;
+    globePositions[placed * 3] = land[source] * globeRadius;
+    globePositions[placed * 3 + 1] = land[source + 1] * globeRadius;
+    globePositions[placed * 3 + 2] = land[source + 2] * globeRadius;
 
     const target = websiteTargets[placed];
     webPositions[placed * 3] = target.x;
     webPositions[placed * 3 + 1] = target.y;
     webPositions[placed * 3 + 2] = target.z;
-
     seeds[placed * 4] = Math.random();
     seeds[placed * 4 + 1] = Math.random();
     seeds[placed * 4 + 2] = Math.random();
     seeds[placed * 4 + 3] = Math.random();
-
-    const globeLum = isCoast ? 1.0 : isLand ? 0.78 + Math.random() * 0.22 : 0.48;
-    roles[placed * 2] = globeLum;
+    roles[placed * 2] = 0.9 + seeds[placed * 4 + 1] * 0.1;
     roles[placed * 2 + 1] = target.brightness * (target.isSatellite > 0.5 ? -1 : 1);
-
   }
 
   const particleGeometry = new THREE.BufferGeometry();
@@ -455,7 +448,7 @@ export function createHeroScene(
           sin(floatPhase),
           cos(floatPhase * 0.83 + aSeed.w * 3.14),
           sin(floatPhase * 0.67 - aSeed.x * 4.2)
-        ) * (0.012 + 0.032 * arc);
+        ) * (0.044 * arc);
 
         // Target website coordinates with gentle 3D inspection tilt in Phase 3.
         vec3 webPos = aWebPos;
@@ -481,8 +474,13 @@ export function createHeroScene(
         gl_Position = projectionMatrix * mvPosition;
 
         // Depth-aware lighting & Phase 3 satellite fade.
-        float globeDepth = smoothstep(-1.45, 1.45, globePos.z);
-        float globeBright = aRole.x * mix(0.40, 1.0, globeDepth);
+        // Test the surface normal against the actual camera direction, including
+        // pointer tilt and perspective, so rear land never shows through oceans.
+        vec3 viewNormal = normalize(normalMatrix * globePos);
+        float facing = dot(viewNormal, normalize(-mvPosition.xyz));
+        float front = smoothstep(0.0, 0.035, facing);
+        float globeDepth = max(0.0, facing);
+        float globeBright = aRole.x * front * mix(0.88, 1.0, globeDepth);
         float webBright = abs(aRole.y) * mix(1.0, uSatellites, isSatellite);
         float baseAlpha = mix(globeBright * 1.5, webBright, localMorph);
 
@@ -490,7 +488,7 @@ export function createHeroScene(
         vAlpha = clamp(baseAlpha * twinkle + arc * 0.16, 0.0, 1.0);
         vSilver = mix(globeDepth * 0.75, 0.85, localMorph);
         vSeed = aSeed.w;
-        vGold = step(0.935, aSeed.z) * step(0.65, aRole.x);
+        vGold = step(0.935, aSeed.z) * step(0.65, aRole.x) * localMorph;
 
         float baseSize = mix(12.0 + aRole.x * 8.2, 9.5 + abs(aRole.y) * 5.0, localMorph);
         gl_PointSize = clamp((baseSize + arc * 5.0 + vGold * 3.0) * uPixelRatio / max(1.0, -mvPosition.z), 1.4, 15.0);
@@ -541,16 +539,17 @@ export function createHeroScene(
     vertexShader: `uniform float uTime, uGlobeAngle, uPixelRatio, uMorph; varying float vVisible;
       mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       void main() { vec3 p = position; p.xz = rot2(uGlobeAngle) * p.xz; p.yz = rot2(0.24) * p.yz;
-        vVisible = smoothstep(-0.04, 0.2, p.z) * (1.0 - smoothstep(0.0, 0.3, uMorph));
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float facing = dot(normalize(normalMatrix * p), normalize(-mv.xyz));
+        vVisible = smoothstep(0.0, 0.12, facing) * (1.0 - smoothstep(0.0, 0.3, uMorph)); gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp(105.0 * uPixelRatio / max(1.0, -mv.z), 12.0, 40.0); }`,
     fragmentShader: `uniform float uTime; varying float vVisible; void main() {
       float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5) discard;
       float pulse = 0.8 + 0.2 * sin(uTime * 2.2);
-      float core = 1.0 - smoothstep(0.055, 0.11, d);
+      float core = 1.0 - smoothstep(0.08, 0.15, d);
       float glow = exp(-d * 13.0) * 0.7;
       float wave = fract(uTime * 0.28); float ripple = exp(-pow((d - wave * 0.45) * 55.0, 2.0)) * (1.0 - wave) * 0.5;
-      gl_FragColor = vec4(1.0, 0.08, 0.06, (core * pulse + glow + ripple) * vVisible);
+      gl_FragColor = vec4(1.0, 0.025, 0.06, (core * pulse + glow + ripple) * vVisible);
     }`,
   });
   const marker = new THREE.Points(markerGeometry, markerMaterial);
