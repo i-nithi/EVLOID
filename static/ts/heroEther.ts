@@ -18,316 +18,118 @@ interface LayoutTarget {
   isSatellite: number;
 }
 
-/** Samples points along a 3D rectangle border or filled bar for the browser UI targets. */
-function pushRectOutline(
-  out: LayoutTarget[],
-  cx: number,
-  cy: number,
-  cz: number,
-  w: number,
-  h: number,
-  count: number,
-  brightness: number,
-  isSatellite: number,
-): void {
-  const perimeter = 2 * (w + h);
-  for (let i = 0; i < count; i += 1) {
-    const t = ((i + Math.random() * 0.65) / count) * perimeter;
-    let x = 0;
-    let y = 0;
-    if (t < w) {
-      x = -w / 2 + t;
-      y = h / 2;
-    } else if (t < w + h) {
-      x = w / 2;
-      y = h / 2 - (t - w);
-    } else if (t < 2 * w + h) {
-      x = w / 2 - (t - w - h);
-      y = -h / 2;
-    } else {
-      x = -w / 2;
-      y = -h / 2 + (t - 2 * w - h);
-    }
-    out.push({ x: cx + x, y: cy + y, z: cz, brightness, isSatellite });
-  }
-}
-
-function pushRectFill(
-  out: LayoutTarget[],
-  cx: number,
-  cy: number,
-  cz: number,
-  w: number,
-  h: number,
-  count: number,
-  brightness: number,
-  isSatellite: number,
-): void {
-  for (let i = 0; i < count; i += 1) {
-    out.push({
-      x: cx + (Math.random() - 0.5) * w,
-      y: cy + (Math.random() - 0.5) * h,
-      z: cz + (Math.random() - 0.5) * 0.012,
-      brightness,
-      isSatellite,
-    });
-  }
-}
-
-function pushLineSegment(
-  out: LayoutTarget[],
-  x0: number,
-  y0: number,
-  z0: number,
-  x1: number,
-  y1: number,
-  z1: number,
-  count: number,
-  brightness: number,
-  isSatellite: number,
-): void {
-  for (let i = 0; i < count; i += 1) {
-    const t = (i + Math.random() * 0.5) / count;
-    out.push({
-      x: x0 + (x1 - x0) * t,
-      y: y0 + (y1 - y0) * t,
-      z: z0 + (z1 - z0) * t,
-      brightness,
-      isSatellite,
-    });
-  }
-}
-
+/** Rasterize a compact developer workspace into particle targets once at startup. */
 function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
-  const targets: LayoutTarget[] = [];
-  const scale = totalCount / 6000;
-  const n = (base: number): number => Math.max(4, Math.round(base * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = 1440; canvas.height = 760;
+  const ctx = canvas.getContext('2d', {willReadFrequently: true});
+  if (!ctx) throw new Error('Unable to create workspace particle targets');
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(235,242,255,.75)';
+  ctx.fillStyle = 'rgba(235,242,255,.86)';
+  ctx.font = '16px monospace'; ctx.textBaseline = 'middle';
+  const line = (x1: number, y1: number, x2: number, y2: number): void => {
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  };
+  const text = (value: string, x: number, y: number, alpha = .8): void => {
+    ctx.fillStyle = `rgba(235,242,255,${alpha})`; ctx.fillText(value,x,y);
+  };
 
-  // Main central floating browser window (2.7 x 1.72)
-  pushRectOutline(targets, 0, 0, 0, 2.72, 1.72, n(520), 1.0, 0);
-  // Chrome top bar + traffic dots + URL pill
-  pushLineSegment(targets, -1.36, 0.68, 0, 1.36, 0.68, 0, n(150), 0.88, 0);
-  pushRectFill(targets, -1.21, 0.77, 0.01, 0.032, 0.032, n(12), 1.0, 0);
-  pushRectFill(targets, -1.14, 0.77, 0.01, 0.032, 0.032, n(12), 0.78, 0);
-  pushRectFill(targets, -1.07, 0.77, 0.01, 0.032, 0.032, n(12), 0.6, 0);
-  pushRectOutline(targets, 0.0, 0.77, 0.01, 0.86, 0.085, n(95), 0.72, 0);
+  // One dominant editor: a genuine project tree, indented code and terminal.
+  ctx.strokeRect(255, 70, 900, 620);
+  line(255, 115, 1155, 115); line(465, 115, 465, 485); line(255, 485, 1155, 485);
+  line(255, 530, 1155, 530);
+  for (const x of [276, 293, 310]) {ctx.beginPath(); ctx.arc(x, 92, 3, 0, Math.PI*2); ctx.fill();}
+  text('PSEUDOCODE / WORKSPACE', 344, 92, .8);
+  text('main  /  app.tsx', 900, 92, .6);
+  text('EXPLORER', 277, 145, .72);
+  const files = ['v  pseudocode', '   v  src', '      >  components', '      >  api', '      #  app.tsx', '      #  styles.css', '   >  assets', '   #  config.ts'];
+  files.forEach((item, i) => text(item, 277, 179 + i * 30, i === 4 ? 1 : .65));
+  text('app.tsx  *', 490, 145, .95);
+  text('typescript   UTF-8', 945, 145, .55);
+  line(475, 164, 1135, 164);
+  // Active file and editor guides are deliberately low contrast.
+  ctx.strokeStyle = 'rgba(255,201,40,.55)';
+  line(278, 294, 435, 294); line(490, 163, 580, 163);
+  ctx.strokeStyle = 'rgba(235,242,255,.25)';
+  line(548, 260, 548, 407); line(567, 285, 567, 380);
+  ctx.strokeStyle = 'rgba(235,242,255,.75)';
+  const code = [
+    "01   import { createApp } from './core';",
+    "02   import { experience } from './design';",
+    '03',
+    '04   const studio = createApp({',
+    "05     name: 'PSEUDOCODE',",
+    '06     craft: experience,',
+    '07     build: ideas => digital(ideas)',
+    '08   });',
+    '09',
+    '10   studio.launch();',
+  ];
+  code.forEach((item,i) => text(item, 490, 190 + i * 27, i === 4 ? 1 : .78));
+  text('TERMINAL   OUTPUT   DEBUG', 277, 508, .7);
+  text('> npm run build', 278, 557, .95);
+  text('  compiling components ...', 278, 589, .7);
+  text('  build complete  /  ready to deploy', 278, 621, .82);
+  text('> git status', 278, 653, .95);
+  text('branch main  /  clean', 665, 653, .60);
+  // These two small particle groups blink independently in the shader.
+  ctx.fillStyle = 'rgba(255,255,255,.95)';
+  ctx.fillRect(744, 422, 4, 19); ctx.fillRect(404, 643, 4, 19);
 
-  // Inner website navbar
-  pushRectFill(targets, -1.04, 0.56, 0.02, 0.34, 0.045, n(55), 0.95, 0);
-  pushRectFill(targets, 0.44, 0.56, 0.02, 0.16, 0.022, n(20), 0.65, 0);
-  pushRectFill(targets, 0.68, 0.56, 0.02, 0.16, 0.022, n(20), 0.65, 0);
-  pushRectFill(targets, 0.92, 0.56, 0.02, 0.16, 0.022, n(20), 0.65, 0);
-  pushRectOutline(targets, 1.16, 0.56, 0.02, 0.18, 0.055, n(35), 0.9, 0);
+  // Two supporting panels, set behind the editor: live preview and git state.
+  ctx.strokeStyle = 'rgba(215,225,240,.62)';
+  ctx.strokeRect(1188, 124, 222, 218); line(1188, 157, 1410, 157);
+  text('LIVE PREVIEW', 1204, 142, .75);
+  text('localhost:3000', 1208, 178, .55);
+  line(1208, 191, 1388, 191); text('BUILD / CREATE', 1208, 213, .85);
+  line(1208, 235, 1348, 235); line(1208, 250, 1368, 250);
+  ctx.strokeRect(1208, 269, 75, 25); text('VIEW', 1215, 281, .8);
+  line(1305, 281, 1388, 281); text('LIVE', 1208, 319, .7);
+  ctx.strokeRect(1198, 392, 212, 190); line(1198, 425, 1410, 425);
+  text('SOURCE CONTROL', 1210, 409, .75);
+  text('main  *', 1210, 449, .95);
+  text('+ app.tsx', 1210, 480, .7);
+  text('+ styles.css', 1210, 510, .7);
+  text('> commit ready', 1210, 539, .85);
+  text('build passing', 1210, 564, .72);
+  line(1155, 237, 1188, 237); line(1155, 493, 1198, 493);
 
-  // Hero typography lines & CTA pills inside browser
-  pushRectFill(targets, -0.74, 0.34, 0.04, 0.94, 0.085, n(240), 1.0, 0);
-  pushRectFill(targets, -0.82, 0.21, 0.04, 0.78, 0.08, n(200), 0.92, 0);
-  pushRectFill(targets, -0.86, 0.08, 0.03, 0.70, 0.026, n(70), 0.58, 0);
-  pushRectFill(targets, -0.94, 0.02, 0.03, 0.54, 0.026, n(55), 0.52, 0);
-  pushRectFill(targets, -1.03, -0.10, 0.05, 0.36, 0.085, n(110), 1.0, 0);
-  pushRectOutline(targets, -0.60, -0.10, 0.05, 0.36, 0.085, n(75), 0.85, 0);
-
-  // Editorial image showcase block on right half of browser
-  pushRectOutline(targets, 0.66, 0.14, 0.05, 1.06, 0.62, n(240), 0.96, 0);
-  // Subtle perspective/architectural raster inside image frame
-  for (let row = 0; row < 7; row += 1) {
-    const y = -0.11 + row * 0.084;
-    pushLineSegment(targets, 0.19, y, 0.05, 1.13, y + (row % 2 === 0 ? 0.02 : -0.02), 0.05, n(28), 0.42, 0);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const samples: LayoutTarget[] = [];
+  // Two-pixel sampling keeps code strokes legible without adding draw calls.
+  for (let y = 70; y < 692; y += 2) {
+    for (let x = 254; x < 1412; x += 2) {
+      const alpha = pixels[(y * canvas.width + x) * 4 + 3] / 255;
+      if (alpha < .12) continue;
+      const satellite = x >= 1180 ? 1 : 0;
+      samples.push({x: (x - 705) / 300, y: (380 - y) / 300,
+        z: satellite ? -.16 : 0, brightness: .48 + alpha * .5, isSatellite: satellite});
+    }
   }
-  pushRectOutline(targets, 0.66, 0.14, 0.08, 0.42, 0.42, n(110), 0.95, 0);
-
-  // Lower UI component cards row (3 modules)
-  const cardXs = [-0.82, 0.0, 0.82];
-  for (const cx of cardXs) {
-    pushRectOutline(targets, cx, -0.49, 0.04, 0.74, 0.42, n(170), 0.88, 0);
-    pushRectFill(targets, cx - 0.14, -0.37, 0.05, 0.32, 0.035, n(40), 0.92, 0);
-    pushRectFill(targets, cx - 0.04, -0.46, 0.05, 0.52, 0.02, n(35), 0.54, 0);
-    pushRectFill(targets, cx - 0.09, -0.53, 0.05, 0.42, 0.02, n(30), 0.48, 0);
-    pushLineSegment(targets, cx - 0.28, -0.62, 0.05, cx + 0.28, -0.59, 0.05, n(26), 0.76, 0);
-  }
-
-  // Satellite 1 (Left floating mobile / UI panel)
-  const leftSatX = -1.94;
-  const leftSatY = -0.10;
-  const leftSatZ = 0.26;
-  pushRectOutline(targets, leftSatX, leftSatY, leftSatZ, 0.66, 1.12, n(220), 0.94, 1);
-  pushLineSegment(targets, leftSatX - 0.33, leftSatY + 0.40, leftSatZ, leftSatX + 0.33, leftSatY + 0.40, leftSatZ, n(45), 0.78, 1);
-  pushRectFill(targets, leftSatX, leftSatY + 0.22, leftSatZ + 0.02, 0.46, 0.18, n(95), 0.82, 1);
-  pushRectFill(targets, leftSatX, leftSatY - 0.06, leftSatZ + 0.02, 0.46, 0.04, n(38), 0.64, 1);
-  pushRectFill(targets, leftSatX - 0.06, leftSatY - 0.15, leftSatZ + 0.02, 0.34, 0.04, n(28), 0.52, 1);
-  pushRectOutline(targets, leftSatX, leftSatY - 0.35, leftSatZ + 0.02, 0.46, 0.22, n(70), 0.86, 1);
-
-  // Satellite 2 (Right floating mini browser / component card)
-  const rightSatX = 1.96;
-  const rightSatY = 0.26;
-  const rightSatZ = 0.22;
-  pushRectOutline(targets, rightSatX, rightSatY, rightSatZ, 0.88, 0.64, n(210), 0.94, 1);
-  pushLineSegment(targets, rightSatX - 0.44, rightSatY + 0.20, rightSatZ, rightSatX + 0.44, rightSatY + 0.20, rightSatZ, n(55), 0.8, 1);
-  pushRectFill(targets, rightSatX - 0.18, rightSatY + 0.02, rightSatZ + 0.02, 0.34, 0.20, n(85), 0.85, 1);
-  pushRectFill(targets, rightSatX + 0.20, rightSatY + 0.06, rightSatZ + 0.02, 0.28, 0.04, n(32), 0.7, 1);
-  pushRectFill(targets, rightSatX + 0.18, rightSatY - 0.03, rightSatZ + 0.02, 0.24, 0.04, n(28), 0.56, 1);
-  pushLineSegment(targets, rightSatX - 0.34, rightSatY - 0.19, rightSatZ + 0.02, rightSatX + 0.34, rightSatY - 0.19, rightSatZ + 0.02, n(44), 0.72, 1);
-
-  // Satellite 3 (Bottom-right micro code / API card)
-  const codeSatX = 1.72;
-  const codeSatY = -0.56;
-  const codeSatZ = 0.34;
-  pushRectOutline(targets, codeSatX, codeSatY, codeSatZ, 0.68, 0.42, n(150), 0.9, 1);
-  pushRectFill(targets, codeSatX - 0.10, codeSatY + 0.08, codeSatZ + 0.02, 0.32, 0.03, n(26), 0.85, 1);
-  pushRectFill(targets, codeSatX - 0.02, codeSatY - 0.01, codeSatZ + 0.02, 0.46, 0.028, n(32), 0.64, 1);
-  pushRectFill(targets, codeSatX - 0.12, codeSatY - 0.10, codeSatZ + 0.02, 0.28, 0.028, n(24), 0.55, 1);
-
-  // Connectivity particle bridges between central browser and satellite windows
-  pushLineSegment(targets, -1.36, 0.05, 0.02, -1.61, -0.02, 0.24, n(45), 0.78, 1);
-  pushLineSegment(targets, 1.36, 0.28, 0.02, 1.52, 0.26, 0.20, n(42), 0.78, 1);
-  pushLineSegment(targets, 1.24, -0.48, 0.04, 1.38, -0.54, 0.32, n(38), 0.74, 1);
-
-  // Fill any remaining budget as luminous floating particles around the interface
-  while (targets.length < totalCount) {
-    const angle = Math.random() * Math.PI * 2;
-    const radius = 1.3 + Math.random() * 1.45;
-    targets.push({
-      x: Math.cos(angle) * radius * 1.15,
-      y: Math.sin(angle) * radius * 0.68,
-      z: (Math.random() - 0.5) * 0.8,
-      brightness: 0.35 + Math.random() * 0.45,
-      isSatellite: Math.random() > 0.5 ? 1 : 0,
-    });
-  }
-
-  return targets.slice(0, totalCount);
+  if (!samples.length) throw new Error('Workspace particle target is empty');
+  return Array.from({length: totalCount}, (_, i) => samples[Math.floor((i + .5) * samples.length / totalCount)]);
 }
 
 function buildWireframeLines(): { geometry: THREE.BufferGeometry; satelliteGeometry: THREE.BufferGeometry } {
-  const mainVerts: number[] = [];
-  const satVerts: number[] = [];
-
-  const addRect = (arr: number[], cx: number, cy: number, cz: number, w: number, h: number): void => {
-    const x0 = cx - w / 2;
-    const x1 = cx + w / 2;
-    const y0 = cy - h / 2;
-    const y1 = cy + h / 2;
-    arr.push(
-      x0, y1, cz, x1, y1, cz,
-      x1, y1, cz, x1, y0, cz,
-      x1, y0, cz, x0, y0, cz,
-      x0, y0, cz, x0, y1, cz,
-    );
+  const main: number[] = [], satellites: number[] = [];
+  const point = (x: number, y: number, z: number): number[] => [(x-705)/300, (380-y)/300, z];
+  const line = (arr: number[], x1: number, y1: number, x2: number, y2: number, z = 0): void => {
+    arr.push(...point(x1,y1,z), ...point(x2,y2,z));
   };
-
-  // Main browser outer frame & top bar
-  addRect(mainVerts, 0, 0, 0, 2.72, 1.72);
-  mainVerts.push(-1.36, 0.68, 0, 1.36, 0.68, 0);
-  addRect(mainVerts, 0, 0.77, 0.01, 0.86, 0.085);
-  addRect(mainVerts, 1.16, 0.56, 0.02, 0.18, 0.055);
-  addRect(mainVerts, -0.60, -0.10, 0.05, 0.36, 0.085);
-  addRect(mainVerts, 0.66, 0.14, 0.05, 1.06, 0.62);
-  addRect(mainVerts, 0.66, 0.14, 0.08, 0.42, 0.42);
-  for (const cx of [-0.82, 0, 0.82]) {
-    addRect(mainVerts, cx, -0.49, 0.04, 0.74, 0.42);
-  }
-
-  // Satellite frames & subtle connectivity lines
-  addRect(satVerts, -1.94, -0.10, 0.26, 0.66, 1.12);
-  satVerts.push(-2.27, 0.30, 0.26, -1.61, 0.30, 0.26);
-  addRect(satVerts, -1.94, -0.45, 0.28, 0.46, 0.22);
-
-  addRect(satVerts, 1.96, 0.26, 0.22, 0.88, 0.64);
-  satVerts.push(1.52, 0.46, 0.22, 2.40, 0.46, 0.22);
-
-  addRect(satVerts, 1.72, -0.56, 0.34, 0.68, 0.42);
-
-  // Connecting lines from central browser to satellite nodes
-  satVerts.push(
-    -1.36, 0.05, 0.02, -1.61, -0.02, 0.24,
-    -1.36, -0.34, 0.02, -1.61, -0.42, 0.26,
-    1.36, 0.28, 0.02, 1.52, 0.26, 0.20,
-    1.24, -0.48, 0.04, 1.38, -0.54, 0.32,
-  );
-
+  const rect = (arr: number[], x: number, y: number, w: number, h: number, z = 0): void => {
+    line(arr,x,y,x+w,y,z); line(arr,x+w,y,x+w,y+h,z);
+    line(arr,x+w,y+h,x,y+h,z); line(arr,x,y+h,x,y,z);
+  };
+  rect(main,255,70,900,620); line(main,255,115,1155,115);
+  line(main,465,115,465,485); line(main,255,485,1155,485); line(main,255,530,1155,530);
+  rect(satellites,1188,124,222,218,-.16); line(satellites,1188,157,1410,157,-.16);
+  rect(satellites,1198,392,212,190,-.16); line(satellites,1198,425,1410,425,-.16);
+  line(satellites,1155,237,1188,237,-.16); line(satellites,1155,493,1198,493,-.16);
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(mainVerts, 3));
-
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(main, 3));
   const satelliteGeometry = new THREE.BufferGeometry();
-  satelliteGeometry.setAttribute('position', new THREE.Float32BufferAttribute(satVerts, 3));
-
-  return { geometry, satelliteGeometry };
-}
-
-function buildOrbitalRings(radius: number): THREE.Group {
-  const rings = new THREE.Group();
-  const specs = [
-    { r: radius * 1.24, tiltX: 1.18, tiltZ: 0.34, opacity: 0.48, segments: 128, angles: [0.4, 3.6] },
-    { r: radius * 1.40, tiltX: 1.42, tiltZ: -0.52, opacity: 0.35, segments: 128, angles: [1.5, 4.9] },
-    { r: radius * 1.56, tiltX: 0.92, tiltZ: 0.88, opacity: 0.26, segments: 128, angles: [2.7] },
-  ];
-
-  for (const spec of specs) {
-    const pts: number[] = [];
-    for (let i = 0; i < spec.segments; i += 1) {
-      const theta = (i / spec.segments) * Math.PI * 2;
-      pts.push(Math.cos(theta) * spec.r, 0, Math.sin(theta) * spec.r);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    geo.setAttribute('aOrbit', new THREE.Float32BufferAttribute(Array.from({length: spec.segments}, (_, i) => i / spec.segments), 1));
-    const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: {uOpacity: {value: spec.opacity}, uTime: {value: 0}},
-      vertexShader: `attribute float aOrbit; varying float vOrbit; void main() { vOrbit = aOrbit; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uOpacity, uTime; varying float vOrbit; void main() {
-        float distanceAlong = abs(fract(vOrbit - uTime * 0.025 + 0.5) - 0.5);
-        float trail = exp(-distanceAlong * 24.0) * 0.55;
-        gl_FragColor = vec4(vec3(0.82, 0.88, 0.98), uOpacity * (0.72 + trail));
-      }`,
-    });
-    const loop = new THREE.LineLoop(geo, mat);
-    loop.rotation.set(spec.tiltX, 0, spec.tiltZ);
-    loop.userData.baseOpacity = spec.opacity;
-
-    // Small glowing #FFC928 orbital nodes traveling along each silver ring.
-    const nodeVerts: number[] = [];
-    for (const a of spec.angles) {
-      nodeVerts.push(Math.cos(a) * spec.r, 0, Math.sin(a) * spec.r);
-    }
-    const nodeGeo = new THREE.BufferGeometry();
-    nodeGeo.setAttribute('position', new THREE.Float32BufferAttribute(nodeVerts, 3));
-    const nodeMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uOpacity: { value: 1 },
-        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
-      },
-      vertexShader: /* glsl */ `
-        uniform float uPixelRatio;
-        void main() {
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * mv;
-          gl_PointSize = clamp(22.0 * uPixelRatio / max(1.0, -mv.z), 4.0, 11.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        precision highp float;
-        uniform float uOpacity;
-        void main() {
-          float d = length(gl_PointCoord - vec2(0.5));
-          if (d > 0.5) discard;
-          float core = exp(-d * d * 24.0);
-          float halo = smoothstep(0.5, 0.05, d) * 0.5;
-          vec3 gold = mix(vec3(1.0, 0.788, 0.157), vec3(1.0), core * 0.65);
-          gl_FragColor = vec4(gold, clamp((core + halo) * uOpacity, 0.0, 1.0));
-        }
-      `,
-    });
-    const nodes = new THREE.Points(nodeGeo, nodeMat);
-    loop.add(nodes);
-
-    rings.add(loop);
-  }
-
-  return rings;
+  satelliteGeometry.setAttribute('position', new THREE.Float32BufferAttribute(satellites, 3));
+  return {geometry, satelliteGeometry};
 }
 
 /**
@@ -480,6 +282,23 @@ export function createHeroScene(
         float globeDepth = max(0.0, facing);
         float globeBright = aRole.x * front * mix(0.88, 1.0, globeDepth);
         float webBright = abs(aRole.y) * mix(1.0, uSatellites, isSatellite);
+        // A quiet terminal shimmer and a slowly scanning editor line add life
+        // without moving the code or increasing the number of draw calls.
+        float terminal = 1.0 - smoothstep(-0.54, -0.26, aWebPos.y);
+        float scanY = 0.45 - mod(uTime * 0.06, 0.95);
+        float activeLine = exp(-abs(aWebPos.y - scanY) * 45.0) * (1.0 - terminal);
+        webBright *= 0.95 + terminal * 0.05 * sin(uTime * 1.8 + aSeed.w * 6.28) + activeLine * 0.08;
+        // Specific particle groups form the editor and terminal cursors. The
+        // terminal's build and git rows alternate gently, as if receiving logs.
+        vec2 ui = vec2(aWebPos.x * 300.0 + 705.0, 380.0 - aWebPos.y * 300.0);
+        float cursorEditor = step(743.0, ui.x) * step(ui.x, 749.0) * step(421.0, ui.y) * step(ui.y, 442.0);
+        float cursorTerminal = step(403.0, ui.x) * step(ui.x, 409.0) * step(642.0, ui.y) * step(ui.y, 663.0);
+        float blink = 0.25 + 0.75 * step(0.0, sin(uTime * 3.2));
+        webBright *= mix(1.0, blink, max(cursorEditor, cursorTerminal));
+        float logRow = step(578.0, ui.y) * step(ui.y, 600.0) * step(ui.x, 650.0);
+        webBright *= 1.0 - logRow * (0.08 + 0.08 * sin(uTime * 1.1));
+        float previewPulse = step(1188.0, ui.x) * step(300.0, ui.y) * step(ui.y, 330.0);
+        webBright *= 1.0 + previewPulse * 0.08 * sin(uTime * 1.3);
         float baseAlpha = mix(globeBright * 1.5, webBright, localMorph);
 
         float twinkle = 0.82 + 0.18 * sin(uTime * (1.6 + aSeed.w * 2.1) + aSeed.z * 25.0);
@@ -610,10 +429,6 @@ export function createHeroScene(
   const dust = new THREE.Points(dustGeo, dustMat);
   root.add(dust);
 
-  // Fine silver orbital rings around the globe
-  const orbitalRings = buildOrbitalRings(globeRadius);
-  root.add(orbitalRings);
-
   // Subtle architectural wireframe overlays for browser windows & connectivity lines
   const { geometry: mainWireGeo, satelliteGeometry: satWireGeo } = buildWireframeLines();
   const mainWireMat = new THREE.LineBasicMaterial({
@@ -639,7 +454,6 @@ export function createHeroScene(
     swirl: 0,
     wireframe: 0,
     satellites: 0,
-    rings: 1,
   };
 
   let pointerX = 0;
@@ -689,7 +503,6 @@ export function createHeroScene(
         animState.morph = toCode * (1 - toGlobe);
         animState.wireframe = animState.morph;
         animState.satellites = animState.morph;
-        animState.rings = 1 - animState.morph;
         const direction = t < transition + codeHold ? 1 : -1;
         animState.swirl = direction * Math.sin(animState.morph * Math.PI) * 0.8;
         cycleElapsed += delta;
@@ -716,23 +529,6 @@ export function createHeroScene(
     const satScale = THREE.MathUtils.lerp(0.65, 1, animState.satellites);
     satWire.scale.setScalar(satScale);
 
-    // Subtle orbital ring rotation & visibility.
-    orbitalRings.visible = animState.rings > 0.01;
-    orbitalRings.rotation.y = elapsed * 0.14;
-    orbitalRings.children.forEach((child, index) => {
-      const line = child as THREE.LineLoop;
-      line.rotation.y = elapsed * (0.12 + index * 0.06) * (index % 2 === 0 ? 1 : -1);
-      const mat = line.material as THREE.ShaderMaterial;
-      mat.uniforms.uOpacity.value = (line.userData.baseOpacity as number) * animState.rings;
-      mat.uniforms.uTime.value = elapsed;
-      const nodes = line.children[0] as THREE.Points | undefined;
-      if (nodes) {
-        const nodeMat = nodes.material as THREE.ShaderMaterial;
-        nodeMat.uniforms.uOpacity.value = animState.rings;
-        nodeMat.uniforms.uPixelRatio.value = uniforms.uPixelRatio.value;
-      }
-    });
-
     // Preserve the scroll transition without rotating the Earth’s axis.
     root.position.y = 0.08 + scrollProgress * 0.65;
     root.position.z = -scrollProgress * 2.2;
@@ -750,16 +546,7 @@ export function createHeroScene(
     satWireGeo.dispose();
     mainWireMat.dispose();
     satWireMat.dispose();
-    orbitalRings.children.forEach((child) => {
-      const line = child as THREE.LineLoop;
-      line.geometry.dispose();
-      (line.material as THREE.Material).dispose();
-      const nodes = line.children[0] as THREE.Points | undefined;
-      if (nodes) {
-        nodes.geometry.dispose();
-        (nodes.material as THREE.Material).dispose();
-      }
-    });
+
   }
 
   return { start, resize, setPointer, setScrollProgress, update, dispose };
