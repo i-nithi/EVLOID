@@ -610,6 +610,13 @@
     height: clamp(10rem, 32svh, 20rem);
     aspect-ratio: auto;
   }
+  /* Show the complete portrait in the wide mobile frame without cropping faces. */
+  .is-pinned-carousel .team-card__photo {
+    object-fit: contain;
+    object-position: center;
+    background: #080808;
+  }
+  .is-pinned-carousel .team-card:hover .team-card__photo { transform: none; }
   .is-pinned-carousel .team-card__body {
     min-height: 0;
     overflow-y: auto;

@@ -107,3 +107,8 @@
 @media (max-width:600px) and (max-height:720px) and (prefers-reduced-motion:no-preference){
   .proof.is-cinematic .proof-frame{top:51%;width:min(80%,34vh);margin-left:max(-40%,-17vh)}
 }
+
+/* Let swipes over the project details drive the page's pinned work reel. */
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){
+  .proof.is-cinematic .proof-project__right{bottom:auto;overflow:visible;overscroll-behavior:auto}
+}
