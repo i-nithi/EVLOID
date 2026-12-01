@@ -55,44 +55,8 @@ body.has-spatial-work, .proof-stage, .proof-panel, .proof-exhibition,
 #contact .contact-form, #contact .contact-channel { background-color: #242529; border-color: rgba(242,244,241,.18); }
 .site-footer { background-color: var(--graphite); color: var(--cloud); border-color: rgba(242,244,241,.18); }
 
-/* Inverted editorial introduction to the existing inquiry form. */
-#contact .contact-editorial {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: clamp(2rem, 4vw, 3.5rem);
-  padding: clamp(1.5rem, 3.2vw, 3rem);
-  border-radius: .7rem;
-  background: var(--cloud);
-  color: var(--graphite);
-}
-#contact .contact-editorial h2 {
-  color: var(--graphite);
-  font: 700 clamp(1.55rem, 2.5vw, 2.75rem)/1.14 var(--font-sans);
-  letter-spacing: -.025em;
-}
-#contact .contact-editorial h2 span { color: var(--sunshine); }
-#contact .contact-editorial p { margin-top: .6rem; color: #37383b; }
-#contact .contact-editorial__button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  min-height: 3rem;
-  padding: .75rem 1.25rem;
-  border-radius: 999px;
-  background: var(--sunshine);
-  color: var(--graphite);
-  font-size: .9rem;
-  font-weight: 700;
-  transition: background-color .2s ease, box-shadow .2s ease;
-}
-#contact .contact-editorial__button:hover { background: #f3bb16; box-shadow: 0 4px 16px rgba(28,29,32,.16); }
-#contact .contact-editorial__button:focus-visible { outline: 2px solid var(--graphite); outline-offset: 3px; }
-@media (max-width: 600px) {
-  #contact .contact-editorial { align-items: flex-start; flex-direction: column; }
-}
+/* Two-line closing message in the existing work callout. */
+.lab-cta__second-line { display: block; font-size: .8em; margin-top: .2em; }
 
 /* Additional charges share the surrounding graphite card treatment. */
 #services .charges-note {
@@ -106,3 +70,6 @@ body.has-spatial-work, .proof-stage, .proof-panel, .proof-exhibition,
 .team-section { background-color: #000; }
 .team-ambient { background: none; }
 .team-card, .team-lead__inner { background-color: #050505; }
+
+/* Landing tagline accent. */
+#hero .hero__headline { color: #ffc928; }

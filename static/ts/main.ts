@@ -3,6 +3,7 @@
    ========================================================================== */
 
 import gsap from "gsap";
+import { submitInquiry } from "./contactSubmission";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { initPromiseHero, type PromiseHeroController } from "./promiseHero";
 import { initRoyalGambit } from "./royalGambit";
@@ -446,8 +447,13 @@ function initServicesAndContactForm(): void {
     return valid;
   };
 
+  let submitting = false;
+  const buttonLabel = submitBtn.querySelector<HTMLElement>('span');
+  const originalButtonText = buttonLabel?.textContent || 'Send Project Inquiry';
+  const botcheck = form.querySelector<HTMLInputElement>('input[name="botcheck"]');
   form.addEventListener("submit", async (event: SubmitEvent) => {
     event.preventDefault();
+    if (submitting) return;
     clearErrors();
 
     const payload: ContactPayload = {
@@ -462,10 +468,24 @@ function initServicesAndContactForm(): void {
       return;
     }
 
-    const subject = encodeURIComponent(`Project inquiry: ${payload.project_type}`);
-    const body = encodeURIComponent(`Name: ${payload.name}\nEmail: ${payload.email}\nService: ${payload.project_type}\n\nProject brief:\n${payload.description}`);
-    window.location.href = `mailto:antoniusjairusofficial@gmail.com?subject=${subject}&body=${body}`;
-    showBanner("success", "Your email app should open with a draft. Please send it to complete your inquiry.");
+    submitting = true;
+    submitBtn.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    if (buttonLabel) buttonLabel.textContent = 'Sending...';
+    try {
+      const key = (window as Window & { PSEUDOCODE_WEB3FORMS_KEY?: string }).PSEUDOCODE_WEB3FORMS_KEY || '';
+      await submitInquiry(key, payload, botcheck?.checked || false);
+      form.reset();
+      updateCounter();
+      showBanner("success", "Every great creation starts somewhere. Yours starts here.");
+    } catch {
+      showBanner("error", "We couldn't send your inquiry. Please try again or use the contact details above.");
+    } finally {
+      submitting = false;
+      submitBtn.disabled = false;
+      form.removeAttribute('aria-busy');
+      if (buttonLabel) buttonLabel.textContent = originalButtonText;
+    }
   });
 }
 

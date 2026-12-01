@@ -570,9 +570,14 @@ export function createHeroScene(
   let cycleElapsed = 0;
   let cycleStarted = false;
 
-  // The first mouse movement starts the repeating sequence. Until then the
-  // globe remains in view; reduced-motion visitors keep the static globe.
-  function start(): void {}
+  // Touch devices have no hover/mouse movement trigger. Begin their cycle
+  // during the globe hold; desktop still starts on the first mouse movement.
+  function start(): void {
+    if (!reduced && !cycleStarted && matchMedia('(hover: none), (pointer: coarse)').matches) {
+      cycleStarted = true;
+      cycleElapsed = 8; // 2.5s transition + 3s workspace + 2.5s transition
+    }
+  }
   const ease = (value: number): number => {
     const t = THREE.MathUtils.clamp(value, 0, 1);
     return t * t * (3 - 2 * t);

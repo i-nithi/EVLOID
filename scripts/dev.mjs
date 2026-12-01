@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { context } from 'esbuild';
+import { web3FormsConfigScript } from './web3forms-config.mjs';
 
 const ROOT = process.cwd();
 const HOST = process.env.HOST || '127.0.0.1';
@@ -39,6 +40,7 @@ function resolveRequestPath(urlPath) {
   }
 
   const relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  if (relative.split('/').some(part => part.startsWith('.'))) return null;
   const resolved = path.resolve(ROOT, relative);
   if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
     return null;
@@ -119,6 +121,12 @@ const server = http.createServer(async (req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Method Not Allowed');
+    return;
+  }
+
+  if (req.url?.split('?')[0] === '/static/js/web3forms-config.js') {
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(req.method === 'HEAD' ? undefined : web3FormsConfigScript());
     return;
   }
 

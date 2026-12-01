@@ -6,6 +6,7 @@ Static website built with HTML, CSS and TypeScript. GSAP and Three.js run in the
 
 ```sh
 npm ci
+cp .env.example .env.local  # Set WEB3FORMS_ACCESS_KEY in this file
 npm run typecheck
 npm run build
 npm run preview
@@ -20,4 +21,4 @@ npm run preview
 3. Run `npm ci`, `npm run build`, then `firebase deploy --only hosting`.
 4. Add your custom domain in Firebase Hosting if desired, following Firebase's DNS instructions.
 
-The inquiry form validates in the browser and opens a prefilled draft in the visitor's email application. The visitor must send the message; the site does not store submissions or guarantee delivery. A visitor without a configured email app can use the displayed contact details instead. The old local `inquiries.db`, if present, is not deployed and should be backed up separately if it contains inquiries.
+The inquiry form submits directly to Web3Forms. Set `WEB3FORMS_ACCESS_KEY` in the build environment or in the ignored `.env.local` file before building or starting the development server; environment variables take precedence. The generated site includes this form access key in a public JavaScript configuration file, as required by Web3Forms' browser-side API. Configure the recipient in the Web3Forms account associated with the key. No email address is chosen by the website itself. The old local `inquiries.db`, if present, is not deployed and should be backed up separately if it contains inquiries.
