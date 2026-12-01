@@ -311,6 +311,7 @@ export function createHeroScene(
     uSwirl: { value: 0 },
     uSatellites: { value: 0 },
     uGlobeAngle: { value: -Math.PI / 4 },
+    uGlobeYOffset: { value: 0 },
     uWebTilt: { value: new THREE.Vector2(0, 0) },
     uWorkspaceScale: { value: 1 },
   };
@@ -333,6 +334,7 @@ export function createHeroScene(
       uniform float uSwirl;
       uniform float uSatellites;
       uniform float uGlobeAngle;
+      uniform float uGlobeYOffset;
       uniform vec2 uWebTilt;
       uniform float uWorkspaceScale;
 
@@ -356,6 +358,8 @@ export function createHeroScene(
         // Rotate only around the geographic north-south axis.
         vec3 globePos = position;
         globePos.xz = rot2(uGlobeAngle) * globePos.xz;
+        vec3 globeNormal = globePos;
+        globePos.y += uGlobeYOffset;
 
         // Ambient floating micro-drift on particles.
         float floatPhase = uTime * (0.45 + aSeed.y * 0.55) + aSeed.z * 6.2831;
@@ -392,7 +396,7 @@ export function createHeroScene(
         // Depth-aware lighting & Phase 3 satellite fade.
         // Test the surface normal against the actual camera direction, including
         // perspective, so rear land never shows through oceans.
-        vec3 viewNormal = normalize(normalMatrix * globePos);
+        vec3 viewNormal = normalize(normalMatrix * globeNormal);
         float facing = dot(viewNormal, normalize(-mvPosition.xyz));
         float front = smoothstep(0.0, 0.035, facing);
         float globeDepth = max(0.0, facing);
@@ -479,11 +483,12 @@ export function createHeroScene(
   const markerMaterial = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     uniforms,
-    vertexShader: `uniform float uTime, uGlobeAngle, uPixelRatio, uMorph; varying float vVisible;
+    vertexShader: `uniform float uTime, uGlobeAngle, uGlobeYOffset, uPixelRatio, uMorph; varying float vVisible;
       mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       void main() { vec3 p = position; p.xz = rot2(uGlobeAngle) * p.xz;
+        vec3 globeNormal = p; p.y += uGlobeYOffset;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        float facing = dot(normalize(normalMatrix * p), normalize(-mv.xyz));
+        float facing = dot(normalize(normalMatrix * globeNormal), normalize(-mv.xyz));
         vVisible = smoothstep(0.0, 0.12, facing) * (1.0 - smoothstep(0.0, 0.3, uMorph)); gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp(105.0 * uPixelRatio / max(1.0, -mv.z), 12.0, 40.0); }`,
     fragmentShader: `uniform float uTime; varying float vVisible; void main() {
@@ -592,6 +597,9 @@ export function createHeroScene(
     // composition inside narrow screens. The Earth retains its original size.
     const cameraDistance = aspect < 0.72 ? 6.9 : aspect < 1.05 ? 6.0 : 5.35;
     const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(21)) * cameraDistance;
+    // Move the globe above the name on mobile while keeping its top in view.
+    const globeShift = Math.max(0, Math.min(viewHeight * .26, viewHeight * .46 - globeRadius * fitScale));
+    uniforms.uGlobeYOffset.value = width <= 760 ? globeShift / fitScale : 0;
     const heightScale = viewHeight * .70 / (1.72 * fitScale);
     // Perspective, parallax and the depth of the side panels need margin.
     const widthScale = viewHeight * aspect * .74 / (4.80 * fitScale);
