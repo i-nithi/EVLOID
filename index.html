@@ -8,7 +8,7 @@
     name="description"
     content="Pseudocode — Freelancing company in Coimbatore, India building custom websites, full-stack web applications, and Android apps. Founded by Antonius Jairus R."
   />
-  <meta name="theme-color" content="#050507" />
+  <meta name="theme-color" content="#050505" />
   <link rel="icon" type="image/png" href="/static/img/pseudocode-icon.png" />
   <link rel="apple-touch-icon" href="/static/img/pseudocode-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,6 +27,8 @@
   <link rel="stylesheet" href="/static/css/dsa.css" />
   <link rel="stylesheet" href="/static/css/liquid-nav.css" />
   <link rel="stylesheet" href="/static/css/promise-hero.css" />
+  <link rel="stylesheet" href="/static/css/team.css" />
+  <link rel="stylesheet" href="/static/css/sections-theme.css" />
   <link rel="stylesheet" href="/static/css/morena.css" />
   <script>document.documentElement.classList.add("js-enhanced");</script>
 </head>
@@ -54,7 +56,7 @@
         <span class="nav-droplet" aria-hidden="true"></span>
         <a href="#work" data-nav-link><span>Proof of Work</span></a>
         <a href="#services" data-nav-link><span>Services</span></a>
-        <a href="#founder" data-nav-link><span>Founder</span></a>
+        <a href="#founder" data-nav-link><span>Our Team</span></a>
         <a href="#contact" data-nav-link><span>Connect</span></a>
       </nav>
 
@@ -84,7 +86,7 @@
       <ul class="mobile-drawer__list">
         <li><a href="#work" data-drawer-link>Proof of Work <span>01</span></a></li>
         <li><a href="#services" data-drawer-link>Services &amp; Pricing <span>02</span></a></li>
-        <li><a href="#founder" data-drawer-link>Founder <span>03</span></a></li>
+        <li><a href="#founder" data-drawer-link>Our Team <span>03</span></a></li>
         <li><a href="#contact" data-drawer-link>Let's Connect <span>04</span></a></li>
       </ul>
     </nav>
@@ -105,19 +107,33 @@
          01 / HERO SECTION — PSEUDOCODE
          ==================================================================== -->
     <section class="hero" id="hero" aria-labelledby="hero-headline">
-      <div class="hero__wordmark-mask"><h1 class="hero__wordmark" id="hero-headline">PSEUDOCODE</h1></div>
       <div class="hero__stage" aria-hidden="true">
-        <img class="hero__promise-fallback" src="/static/img/promise/promise-architectural.png" alt="">
         <canvas class="hero__canvas" id="hero-canvas"></canvas>
+        <div class="hero__fallback">
+          <span class="hero__fallback-ring hero__fallback-ring--outer"></span>
+          <span class="hero__fallback-ring hero__fallback-ring--inner"></span>
+          <span class="hero__fallback-frame"></span>
+        </div>
+        <div class="hero__scrim"></div>
       </div>
+
       <div class="hero__content" id="hero-content">
-        <p class="hero__eyebrow">INDEPENDENT DIGITAL STUDIO</p>
-        <div class="hero__promise-message"><div class="hero__tagline-mask"><p class="hero__tagline">Your vision is our <span class="hero__accent">promise</span>.</p></div><span class="hero__promise-divider" aria-hidden="true"></span></div>
+        <div class="hero__center">
+          <div class="hero__brand">
+            <span class="hero__brand-symbol" aria-hidden="true">&lt;/&gt;</span>
+            <span class="hero__brand-wordmark">PSEUDOCODE</span>
+          </div>
+          <h1 class="hero__headline" id="hero-headline">
+            <span class="hero__headline-mask"><span class="hero__headline-line">THE WORLD IS DIGITAL.</span></span>
+            <span class="hero__headline-mask"><span class="hero__headline-line hero__headline-line--silver">MAKE YOUR MARK ON IT.</span></span>
+          </h1>
+        </div>
+
         <div class="hero__lower">
-          <p class="hero__copy">Digital experiences designed to be remembered.<br>Software engineered to last.</p>
+          <p class="hero__copy">We transform ambitious ideas into exceptional digital experiences. From websites to complete digital products, we build your presence in the digital world.</p>
           <div class="hero__actions">
-            <a href="#contact" class="hero-btn hero-btn--primary"><span>Start a project</span><span class="hero-btn__arrow" aria-hidden="true">↗</span></a>
-            <a href="#work" class="hero-btn hero-btn--ghost"><span>Explore our work</span><span class="hero-btn__arrow" aria-hidden="true">↗</span></a>
+            <a href="#work" class="hero-btn hero-btn--primary"><span>EXPLORE OUR WORK</span><span class="hero-btn__arrow" aria-hidden="true">↗</span></a>
+            <a href="#contact" class="hero-btn hero-btn--ghost"><span>LET'S BUILD SOMETHING</span></a>
           </div>
         </div>
       </div>
@@ -132,21 +148,21 @@
             <div class="proof-shade" aria-hidden="true"></div>
             <div class="proof-film" aria-hidden="true"><div class="proof-frame"><img src="/static/img/work/campion.webp" alt="" width="1448" height="1086" ></div><div class="proof-frame"><img src="/static/img/work/yogesh.webp" alt="" width="1448" height="1086" loading="lazy"></div><div class="proof-frame"><img src="/static/img/work/chit-fund.webp" alt="" width="1448" height="1086" loading="lazy"></div><div class="proof-frame"><img src="/static/img/work/kaiforge.webp" alt="" width="1448" height="1086" loading="lazy"></div></div>
             <div class="proof-editorial"><article class="proof-project" id="project-campion" data-project style="--project-image: url('/static/img/work/campion.webp')">
-              <div class="proof-project__left"><span class="proof-image-description">Campion school website redesign displayed on a desktop monitor in a workspace</span><span class="proof-kicker">01 / Education / Institutional website</span><h3>Campion<span>.</span></h3><span class="proof-project__type">Client project</span></div>
+              <div class="proof-project__left"><span class="proof-image-description">Campion school website redesign displayed on a desktop monitor in a workspace</span><span class="proof-kicker">EDUCATIONAL INSTITUTION WEBSITE</span><h3>Campion<span>.</span></h3><span class="proof-project__type">CLIENT PROJECT</span></div>
               <img class="proof-mobile-image" src="/static/img/work/campion.webp" alt="Campion school website redesign displayed on a desktop monitor in a workspace" loading="lazy" width="1448" height="1086">
-              <div class="proof-project__right"><p>Reimagining the digital presence of an educational institution through a thoughtfully structured, responsive and modern website experience.</p><ul><li>Institutional website</li><li>Responsive UI/UX</li><li>Digital branding</li><li>Academic content</li></ul><p class="proof-status">Website redesign / Under renovation</p><a href="https://campiontrichy.com/" target="_blank" rel="noopener noreferrer">Visit Website <span aria-hidden="true">↗</span></a></div>
+              <div class="proof-project__right"><p>A modern institutional website showcasing academics, campus life, and excellence.</p><ul><li>Institutional Website</li><li>Responsive UI/UX</li><li>Digital Branding</li><li>Academic Content</li></ul><p class="proof-status">Website redesign / Under renovation</p><a href="https://campiontrichy.com/" target="_blank" rel="noopener noreferrer">Visit Website <span aria-hidden="true">↗</span></a></div>
             </article><article class="proof-project" id="project-zsi-yogesh" data-project style="--project-image: url('/static/img/work/yogesh.webp')">
-              <div class="proof-project__left"><span class="proof-image-description">Marine-inspired scientific portfolio displayed on a laptop</span><span class="proof-kicker">02 / Science / Research / Digital archive</span><h3>Yogesh Kumar<span>.</span></h3><span class="proof-project__type">Client project</span></div>
+              <div class="proof-project__left"><span class="proof-image-description">Marine-inspired scientific portfolio displayed on a laptop</span><span class="proof-kicker">SCIENTIST PORTFOLIO &amp; PERSONAL BRANDING</span><h3>Yogesh Kumar<span>.</span></h3><span class="proof-project__type">CLIENT PROJECT</span></div>
               <img class="proof-mobile-image" src="/static/img/work/yogesh.webp" alt="Marine-inspired scientific portfolio displayed on a laptop" loading="lazy" width="1448" height="1086">
-              <div class="proof-project__right"><p>An immersive scientific portfolio and marine specimen archive designed for a Scientist E at the Zoological Survey of India, presenting coral taxonomy, marine biodiversity and reef research through a distinctive digital experience.</p><ul><li>Scientific portfolio</li><li>Specimen archive</li><li>Creative frontend</li><li>Research presentation</li></ul><p class="proof-status">Scientific portfolio</p><a href="https://yogesh-teal.vercel.app/" target="_blank" rel="noopener noreferrer">Explore Website <span aria-hidden="true">↗</span></a></div>
+              <div class="proof-project__right"><p>A personal scientific portfolio presenting marine research, expertise, and discoveries.</p><ul><li>Scientific Portfolio</li><li>Specimen Archive</li><li>Creative Frontend</li><li>Research Presentation</li></ul><p class="proof-status">Scientific portfolio</p><a href="https://yogesh-teal.vercel.app/" target="_blank" rel="noopener noreferrer">Explore Website <span aria-hidden="true">↗</span></a></div>
             </article><article class="proof-project" id="project-rajamanickam-chit-fund" data-project style="--project-image: url('/static/img/work/chit-fund.webp')">
-              <div class="proof-project__left"><span class="proof-image-description">Financial administration dashboard displayed on a tablet, with figures obscured</span><span class="proof-kicker">03 / Business automation / Custom software</span><h3>Rajamanickam Chit Fund<span>.</span></h3><span class="proof-project__type">Private client application</span></div>
+              <div class="proof-project__left"><span class="proof-image-description">Financial administration dashboard displayed on a tablet, with figures obscured</span><span class="proof-kicker">FINANCIAL MANAGEMENT SOFTWARE</span><h3>Rajamanickam Chit Fund<span>.</span></h3><span class="proof-project__type">PRIVATE CLIENT APPLICATION</span></div>
               <img class="proof-mobile-image" src="/static/img/work/chit-fund.webp" alt="Financial administration dashboard displayed on a tablet, with figures obscured" loading="lazy" width="1448" height="1086">
-              <div class="proof-project__right"><p>A custom-built financial administration platform designed to simplify member management, auctions, installment records and payment tracking through a centralized administrative interface.</p><ul><li>Custom software</li><li>Full-stack development</li><li>Admin dashboards</li><li>Workflow automation</li></ul><p class="proof-status">Restricted access</p><span class="proof-private">Private client application</span></div>
+              <div class="proof-project__right"><p>A streamlined platform managing memberships, auctions, payments, and financial records.</p><ul><li>Custom Software</li><li>Full-stack Development</li><li>Admin Dashboards</li><li>Workflow Automation</li></ul><p class="proof-status">Restricted access</p><span class="proof-private">Private client application</span></div>
             </article><article class="proof-project" id="project-kaiforge" data-project style="--project-image: url('/static/img/work/kaiforge.webp')">
-              <div class="proof-project__left"><span class="proof-image-description">KaiForge table tennis performance dashboard displayed on a smartphone</span><span class="proof-kicker">04 / Sports technology / Independent product</span><h3>KaiForge<span>.</span></h3><span class="proof-project__type">Independent product</span></div>
+              <div class="proof-project__left"><span class="proof-image-description">KaiForge table tennis performance dashboard displayed on a smartphone</span><span class="proof-kicker">SPORTS PERFORMANCE TRACKING APP</span><h3>KaiForge<span>.</span></h3><span class="proof-project__type">INDEPENDENT PRODUCT</span></div>
               <img class="proof-mobile-image" src="/static/img/work/kaiforge.webp" alt="KaiForge table tennis performance dashboard displayed on a smartphone" loading="lazy" width="1448" height="1086">
-              <div class="proof-project__right"><p>A dedicated table tennis training and performance-tracking platform designed to help players record matches, monitor practice and understand their performance through meaningful analytics.</p><ul><li>Product engineering</li><li>Sports analytics</li><li>Match tracking</li><li>Full-stack application</li></ul><p class="proof-status">Independent product</p><a href="https://kaiforge.antoniusjairus.in/" target="_blank" rel="noopener noreferrer">Explore KaiForge <span aria-hidden="true">↗</span></a></div>
+              <div class="proof-project__right"><p>A sports platform tracking table-tennis matches, training, and player performance.</p><ul><li>Product Engineering</li><li>Sports Analytics</li><li>Match Tracking</li><li>Full-stack Application</li></ul><p class="proof-status">Independent product</p><a href="https://kaiforge.antoniusjairus.in/" target="_blank" rel="noopener noreferrer">Explore KaiForge <span aria-hidden="true">↗</span></a></div>
             </article></div>
             <div class="proof-bottom"><div class="proof-count"><span data-proof-count>01</span> <span>/ 04</span></div><div class="proof-progress"><span data-proof-progress></span></div><nav aria-label="Select a flagship project"><button type="button" data-proof-nav="0"><span>01</span> Campion</button><button type="button" data-proof-nav="1"><span>02</span> Yogesh Kumar</button><button type="button" data-proof-nav="2"><span>03</span> Chit Fund</button><button type="button" data-proof-nav="3"><span>04</span> KaiForge</button></nav></div>
           </div>
@@ -399,193 +415,204 @@
     </section>
 
     <!-- ====================================================================
-         05 / FOUNDER SPOTLIGHT — ANTONIUS JAIRUS R
+         05 / MEET OUR TEAM — PSEUDOCODE LEADERSHIP & CONTRIBUTORS
          ==================================================================== -->
-    <section class="section section--deep" id="founder" aria-labelledby="founder-title">
-      <div class="container">
-        <header class="section-header" data-reveal>
-          <div>
-            <span class="eyebrow">Studio Leadership</span>
-            <h2 class="section-title" id="founder-title">
-              Led by the <em>Founder</em>
-            </h2>
-          </div>
-          <span class="section-index">04 / LEADERSHIP</span>
+    <section class="section section--deep team-section" id="founder" aria-labelledby="founder-title">
+      <canvas class="team-wave-canvas" id="team-wave-canvas" aria-hidden="true"></canvas>
+      <div class="team-ambient" aria-hidden="true"></div>
+
+      <div class="container team-container">
+        <header class="team-header" data-team-reveal>
+          <span class="team-label">&lt;/ TEAM /&gt;</span>
+          <h2 class="team-title" id="founder-title">Meet Our Team</h2>
+          <p class="team-subtitle">
+            The minds behind PSEUDOCODE — a team of developers, builders and security enthusiasts turning ambitious ideas into digital reality.
+          </p>
         </header>
 
-        <div class="founder-layout">
-          <article class="founder-card" data-reveal>
-            <span class="founder-card__role">Founder of Pseudocode</span>
-            <h3 class="founder-card__name">Antonius Jairus R</h3>
-            <p class="founder-card__meta">Coimbatore, India · Web / Website Developer · Full-Stack &amp; Android Engineer</p>
-            <p class="founder-card__bio">
-              Antonius Jairus R founded Pseudocode to bring clean software architecture,
-              interactive web craft, and dependable full-stack &amp; Android execution to founders,
-              local enterprises, and research teams.
-            </p>
-            <div class="founder-card__links">
-              <a
-                href="https://github.com/antoniusjairus4"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="work-link"
-              >
-                GitHub ↗
-              </a>
-              <a
-                href="https://www.linkedin.com/in/antoniusjairus4"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="work-link"
-              >
-                LinkedIn ↗
-              </a>
-              <a
-                href="https://antoniusjairus.in"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="work-link"
-              >
-                Personal Archive ↗
-              </a>
+        <!-- Primary Feature: Team Lead -->
+        <article class="team-lead" data-team-lead aria-labelledby="team-lead-name">
+          <div class="team-lead__depth" aria-hidden="true"></div>
+          <div class="team-lead__inner">
+            <div class="team-lead__media">
+              <img
+                src="/static/img/team/antonius-jairus.jpg"
+                alt="Antonius Jairus — Team Lead, Backend Developer, and MERN Stack Developer at Pseudocode"
+                class="team-lead__photo"
+                loading="lazy"
+                width="800"
+                height="1000"
+              />
+              <span class="team-lead__corner team-lead__corner--tl" aria-hidden="true"></span>
+              <span class="team-lead__corner team-lead__corner--br" aria-hidden="true"></span>
+            </div>
+
+            <div class="team-lead__body">
+              <div class="team-lead__eyebrow">
+                <span class="team-lead__crown" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 18h18" />
+                    <path d="M4 15 2.5 7.5 8 11l4-6 4 6 5.5-3.5L20 15H4Z" />
+                  </svg>
+                </span>
+                <span>STUDIO LEADERSHIP</span>
+              </div>
+
+              <h3 class="team-lead__name" id="team-lead-name">ANTONIUS JAIRUS</h3>
+
+              <ul class="team-lead__roles" aria-label="Roles">
+                <li class="team-lead__badge team-lead__badge--primary">TEAM LEAD</li>
+                <li class="team-lead__badge">BACKEND DEVELOPER</li>
+                <li class="team-lead__badge">MERN STACK DEVELOPER</li>
+              </ul>
+
+              <p class="team-lead__description">
+                Driving the vision, architecture and technical execution behind PSEUDOCODE. Specialising in backend engineering and the MERN stack, leading development initiatives and transforming ambitious ideas into scalable digital solutions.
+              </p>
+
+              <div class="team-lead__footer">
+                <div class="team-socials" aria-label="Antonius Jairus social links">
+                  <a
+                    href="https://github.com/antoniusjairus4"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="team-social-link"
+                    aria-label="Antonius Jairus on GitHub"
+                    title="GitHub"
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                      <path d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.7.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.9-2.78.62-3.37-1.21-3.37-1.21-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05a9.35 9.35 0 0 1 5 0c1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.94.68 1.9 0 1.37-.01 2.47-.01 2.81 0 .27.18.6.69.49A10.22 10.22 0 0 0 22 12.23C22 6.58 17.52 2 12 2Z" />
+                    </svg>
+                  </a>
+                  <a
+                    href="https://www.linkedin.com/in/antoniusjairus4"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="team-social-link"
+                    aria-label="Antonius Jairus on LinkedIn"
+                    title="LinkedIn"
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                      <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.21 16.16 8.21C14.37 8.21 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+                    </svg>
+                  </a>
+                  <a
+                    href="mailto:antoniusjairusofficial@gmail.com"
+                    class="team-social-link"
+                    aria-label="Email Antonius Jairus"
+                    title="Email"
+                  >
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <path d="m3 7 9 6 9-6" />
+                    </svg>
+                  </a>
+                </div>
+                <span class="team-lead__signature" aria-hidden="true">01 / LEAD ARCHITECT</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Supporting Contributors -->
+        <div class="team-grid">
+          <!-- Member 2: Nithyashri -->
+          <article class="team-card team-card--dev" data-team-card aria-labelledby="member-nithyashri">
+            <div class="team-card__media team-card__media--placeholder" aria-label="Portrait placeholder for Nithyashri">
+              <!-- Add Nithyashri's portrait image here: <img src="/static/img/team/nithyashri.jpg" alt="Nithyashri — Developer at Pseudocode" class="team-card__photo" loading="lazy" /> -->
+              <div class="team-card__placeholder" aria-hidden="true">
+                <span class="team-card__placeholder-code">&lt;/&gt;</span>
+                <span class="team-card__placeholder-label">PORTRAIT PENDING</span>
+              </div>
+              <span class="team-card__badge-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m8 9-3 3 3 3" />
+                  <path d="m16 9 3 3-3 3" />
+                  <path d="m13.5 7-3 10" />
+                </svg>
+              </span>
+            </div>
+            <div class="team-card__body">
+              <div class="team-card__top">
+                <span class="team-card__role">&lt;/&gt; DEVELOPER</span>
+                <span class="team-card__index" aria-hidden="true">02</span>
+              </div>
+              <h3 class="team-card__name" id="member-nithyashri">NITHYASHRI</h3>
+              <p class="team-card__description">
+                Building responsive, high-performance and user-centric web experiences. Transforming creative ideas into scalable and aesthetically refined digital products.
+              </p>
+              <div class="team-card__decor" aria-hidden="true">
+                <span>const craft = &quot;ui&quot;;</span>
+              </div>
             </div>
           </article>
 
-          <div data-reveal>
-            <div class="honor-tabs" role="tablist" aria-label="Founder track record">
-              
-              <button
-                type="button"
-                class="honor-tab is-active"
-                role="tab"
-                aria-selected="true"
-                aria-controls="honor-table-tennis"
-                data-honor-tab="table-tennis"
-              >
-                Table Tennis
-              </button>
-              
-              <button
-                type="button"
-                class="honor-tab "
-                role="tab"
-                aria-selected="false"
-                aria-controls="honor-karate"
-                data-honor-tab="karate"
-              >
-                Karate
-              </button>
-              
-              <button
-                type="button"
-                class="honor-tab "
-                role="tab"
-                aria-selected="false"
-                aria-controls="honor-chess"
-                data-honor-tab="chess"
-              >
-                Chess
-              </button>
-              
-              <button
-                type="button"
-                class="honor-tab "
-                role="tab"
-                aria-selected="false"
-                aria-controls="honor-speaking"
-                data-honor-tab="speaking"
-              >
-                Public Speaking &amp; Events
-              </button>
-              
+          <!-- Member 3: Jeevan -->
+          <article class="team-card team-card--dev" data-team-card aria-labelledby="member-jeevan">
+            <div class="team-card__media team-card__media--cutout">
+              <img
+                src="/static/img/team/jeevan-space.jpg"
+                alt="Jeevan — Developer at Pseudocode"
+                class="team-card__photo team-card__photo--jeevan"
+                loading="lazy"
+                width="416"
+                height="534"
+              />
+              <span class="team-card__badge-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m8 9-3 3 3 3" />
+                  <path d="m16 9 3 3-3 3" />
+                  <path d="m13.5 7-3 10" />
+                </svg>
+              </span>
             </div>
+            <div class="team-card__body">
+              <div class="team-card__top">
+                <span class="team-card__role">&lt;/&gt; DEVELOPER</span>
+                <span class="team-card__index" aria-hidden="true">03</span>
+              </div>
+              <h3 class="team-card__name" id="member-jeevan">JEEVAN</h3>
+              <p class="team-card__description">
+                Contributing to the development of digital products and building functional, engaging and user-focused web experiences.
+              </p>
+              <div class="team-card__decor" aria-hidden="true">
+                <span>render(&lt;Experience /&gt;);</span>
+              </div>
+            </div>
+          </article>
 
-            
-            <div
-              class="honor-panel"
-              id="honor-table-tennis"
-              role="tabpanel"
-              data-honor-panel="table-tennis"
-              
-            >
-              <span class="honor-panel__metric">2× State Champion</span>
-              <h4 class="honor-panel__title">Table Tennis</h4>
-              <p class="honor-panel__sub">Velocity · Spin · Trajectory</p>
-              <ul class="honor-panel__list">
-                
-                <li>State 2× RDS Winner &amp; 2× State Champion</li>
-                
-                <li>District 3× Junior &amp; Youth Champion · 1× Men&#39;s Champion</li>
-                
-                <li>All India Youth Championship winner, representing Tamil Nadu in Goa</li>
-                
-              </ul>
+          <!-- Member 4: Noorul Hamdh -->
+          <article class="team-card team-card--sec" data-team-card aria-labelledby="member-noorul">
+            <div class="team-card__media">
+              <img
+                src="/static/img/team/noorul-hamdh.jpg"
+                alt="Noorul Hamdh — Security Tester &amp; Engineer at Pseudocode"
+                class="team-card__photo team-card__photo--noorul"
+                loading="lazy"
+                width="800"
+                height="1000"
+              />
+              <span class="team-card__badge-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z" />
+                  <path d="m9.5 12 1.8 1.8 3.4-3.6" />
+                </svg>
+              </span>
             </div>
-            
-            <div
-              class="honor-panel"
-              id="honor-karate"
-              role="tabpanel"
-              data-honor-panel="karate"
-              hidden
-            >
-              <span class="honor-panel__metric">1st Dan Black Belt</span>
-              <h4 class="honor-panel__title">Karate</h4>
-              <p class="honor-panel__sub">Impact · Precision · Stillness</p>
-              <ul class="honor-panel__list">
-                
-                <li>State 4× Gold Medalist in Kata, Kumite &amp; Team Kata</li>
-                
-                <li>Nationals 2× Silver Medalist in Kata · 1× Bronze Medalist in Kumite</li>
-                
-                <li>District 3× Champion across Kata &amp; Kumite</li>
-                
-              </ul>
+            <div class="team-card__body">
+              <div class="team-card__top">
+                <span class="team-card__role">◈ SECURITY TESTER &amp; ENGINEER</span>
+                <span class="team-card__index" aria-hidden="true">04</span>
+              </div>
+              <h3 class="team-card__name" id="member-noorul">NOORUL HAMDH</h3>
+              <p class="team-card__description">
+                Identifying vulnerabilities, evaluating system security and strengthening digital products. Focused on security testing and engineering safer, more reliable digital experiences.
+              </p>
+              <div class="team-card__decor" aria-hidden="true">
+                <span>AUDIT // INTEGRITY VERIFIED</span>
+              </div>
             </div>
-            
-            <div
-              class="honor-panel"
-              id="honor-chess"
-              role="tabpanel"
-              data-honor-panel="chess"
-              hidden
-            >
-              <span class="honor-panel__metric">2198 Peak Bullet</span>
-              <h4 class="honor-panel__title">Chess</h4>
-              <p class="honor-panel__sub">Calculation · Pressure · Decision</p>
-              <ul class="honor-panel__list">
-                
-                <li>Bullet Peak: 2198 · Blitz Peak: 2010 · Rapid Peak: 1984</li>
-                
-                <li>Directly inspired the Mfalmion Rust chess analyser</li>
-                
-                <li>Decision-making discipline under strict time constraints</li>
-                
-              </ul>
-            </div>
-            
-            <div
-              class="honor-panel"
-              id="honor-speaking"
-              role="tabpanel"
-              data-honor-panel="speaking"
-              hidden
-            >
-              <span class="honor-panel__metric">15+ Speeches · 15,000+ Audience</span>
-              <h4 class="honor-panel__title">Public Speaking &amp; Events</h4>
-              <p class="honor-panel__sub">Clarity · Presence · Amplification</p>
-              <ul class="honor-panel__list">
-                
-                <li>Addressed 15,000+ people across 15+ speeches and conducted 7 events</li>
-                
-                <li>Shared stages alongside Sid Ahmed &amp; Sivakarthikeyan</li>
-                
-                <li>Coimbatore Book Festival 3rd Place · Campofez 2nd Place · Trinity Music 3 Grades</li>
-                
-              </ul>
-            </div>
-            
-          </div>
+          </article>
         </div>
       </div>
     </section>

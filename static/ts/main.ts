@@ -9,6 +9,7 @@ import { initRoyalGambit } from "./royalGambit";
 import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
 import { initMorena } from "./morena";
+import { initTeamSection } from "./teamSection";
 import { initNearViewport, isMobilePerformanceTarget } from "./mobilePerformance";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -50,18 +51,14 @@ function initHeroAndIntroExperience(): void {
   let sculpture:PromiseHeroController|null=null;
   if(canvas){try{sculpture=initPromiseHero(canvas,hero,reduced);}catch{canvas.style.display='none';hero.classList.add('promise-webgl-unavailable');}}
   heroSculptureController=sculpture;
-  const wordmark=hero.querySelector<HTMLElement>('.hero__wordmark');
+  const brand=hero.querySelector<HTMLElement>('.hero__brand');
   const stage=hero.querySelector<HTMLElement>('.hero__stage');
-  const eyebrow=hero.querySelector<HTMLElement>('.hero__eyebrow');
-  const tagline=hero.querySelector<HTMLElement>('.hero__tagline');
-  const divider=hero.querySelector<HTMLElement>('.hero__promise-divider');
+  const headlineLines=Array.from(hero.querySelectorAll<HTMLElement>('.hero__headline-line'));
   const lower=hero.querySelector<HTMLElement>('.hero__lower');
   if(!reduced){
-    gsap.set([eyebrow,lower],{opacity:0,y:12});
-    if(wordmark)gsap.set(wordmark,{yPercent:110});
+    gsap.set([brand,lower],{opacity:0,y:14});
+    if(headlineLines.length)gsap.set(headlineLines,{yPercent:110});
     if(stage)gsap.set(stage,{opacity:0});
-    if(tagline)gsap.set(tagline,{yPercent:110,opacity:0});
-    if(divider)gsap.set(divider,{scaleX:0});
     if(masthead)gsap.set(masthead,{opacity:0,y:-14});
   }
   let played=false;
@@ -69,14 +66,12 @@ function initHeroAndIntroExperience(): void {
     if(played)return;played=true;
     if(reduced){root.classList.remove('intro-active');return;}
     const tl=gsap.timeline({defaults:{ease:'power3.out'}});
-    if(eyebrow)tl.to(eyebrow,{opacity:1,y:0,duration:.6},0);
-    if(masthead)tl.to(masthead,{opacity:1,y:0,duration:.6,clearProps:'transform'},.2);
-    if(wordmark)tl.to(wordmark,{yPercent:0,duration:.9},.4);
-    if(stage)tl.to(stage,{opacity:1,duration:.5},.4);
-    tl.call(()=>sculpture?.start(),[],.4);
-    if(tagline)tl.to(tagline,{yPercent:0,opacity:1,duration:.65},4.05);
-    if(divider)tl.to(divider,{scaleX:1,duration:.6},4.35);
-    if(lower)tl.to(lower,{opacity:1,y:0,duration:.65},4.5);
+    if(stage)tl.to(stage,{opacity:1,duration:.85},0);
+    tl.call(()=>sculpture?.start(),[],.05);
+    if(brand)tl.to(brand,{opacity:1,y:0,duration:.7},.08);
+    if(masthead)tl.to(masthead,{opacity:1,y:0,duration:.6,clearProps:'transform'},.15);
+    if(headlineLines.length)tl.to(headlineLines,{yPercent:0,duration:.82,stagger:.12},.22);
+    if(lower)tl.to(lower,{opacity:1,y:0,duration:.75},.48);
   };
   let finished=false,timer=0;
   const finish=async ():Promise<void>=>{
@@ -331,26 +326,6 @@ function initSkillsWorkbench(): void {
   }
 }
 
-function initFounderTabs(): void {
-  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-honor-tab]"));
-  const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-honor-panel]"));
-  if (!tabs.length || !panels.length) return;
-
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => {
-      const target = tab.dataset.honorTab;
-      for (const t of tabs) {
-        const active = t === tab;
-        t.classList.toggle("is-active", active);
-        t.setAttribute("aria-selected", String(active));
-      }
-      for (const p of panels) {
-        p.hidden = p.dataset.honorPanel !== target;
-      }
-    });
-  }
-}
-
 function initServicesAndContactForm(): void {
   const serviceMobile = window.matchMedia("(max-width: 640px)");
   const serviceToggles = Array.from(document.querySelectorAll<HTMLButtonElement>(".service-card__toggle"));
@@ -502,7 +477,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initMobileMenu();
   initInteractiveWorkCards();
   initSkillsWorkbench();
-  initFounderTabs();
+  initTeamSection();
   initServicesAndContactForm();
 });
 

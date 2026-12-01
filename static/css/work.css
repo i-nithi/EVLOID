@@ -30,8 +30,12 @@
   .proof.is-cinematic .proof-background { filter: blur(12px) brightness(1.15) saturate(1); }
   .proof.is-cinematic .proof-shade { background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(0,0,0,.04) 50%, rgba(0,0,0,.34)), linear-gradient(0deg, rgba(0,0,0,.5), transparent 30%, transparent 72%, rgba(0,0,0,.2)); }
 }
+.proof.is-cinematic .proof-project h3 { font-size: clamp(1.05rem, 1.38vw, 1.75rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; overflow-wrap: normal; }
+.proof-project .proof-kicker { display: block; font-family: var(--font-hero); font-size: clamp(1.45rem, 2.05vw, 2.65rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.02; }
+.proof-project h3 { font-size: clamp(1.05rem, 1.38vw, 1.75rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.08; }
+.proof-project .proof-project__type { display: block; font-weight: 700; }
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
-  .proof.is-cinematic #project-rajamanickam-chit-fund h3 { font-size: clamp(1.65rem, 2.65vw, 3.55rem); overflow-wrap: normal; }
+  .proof.is-cinematic #project-rajamanickam-chit-fund h3 { font-size: clamp(1.05rem, 1.38vw, 1.75rem); overflow-wrap: normal; }
 }
 @media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
   .proof--light-background #project-rajamanickam-chit-fund h3,

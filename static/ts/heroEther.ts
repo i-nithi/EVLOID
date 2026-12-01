@@ -1,125 +1,818 @@
 import * as THREE from 'three';
-import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import gsap from 'gsap';
 
-// Adjust these values to tune the existing interaction without changing the hero.
-export const LIQUID_ARCHITECTURE_CONFIG = {
-  sensitivity: 0.45,          // Cursor force and responsiveness, relative to the original effect.
-  interactionRadiusPx: 220,   // Approximate radius in CSS pixels.
-  dissipation: 4.8,           // Per-second velocity decay; larger values settle faster.
-  trailLifetimeMs: 700,       // The surface is fully gone this long after the last movement.
-  cubeSpacingPx: 1.5,         // Gap between the neighboring cube footprints in CSS pixels.
-  displacementStrength: 1.7,  // Multiplier for the height variation of the wave.
-} as const;
+export interface HeroSceneController {
+  start(): void;
+  resize(width: number, height: number): void;
+  setPointer(x: number, y: number): void;
+  setScrollProgress(progress: number): void;
+  update(delta: number): void;
+  dispose(): void;
+}
 
-/** Liquid Architecture: one low-resolution ping-pong flow field drives all geometry. */
-export function createHeroEther(scene:THREE.Scene,camera:THREE.OrthographicCamera,renderer:THREE.WebGLRenderer,hero:HTMLElement) {
-  const group=new THREE.Group();group.quaternion.copy(camera.quaternion);group.rotateX(.5);scene.add(group);
-  const back=new THREE.Vector3(0,0,1).applyQuaternion(camera.quaternion);group.position.copy(back).multiplyScalar(-1.8);
-  const lowerPower=(navigator.hardwareConcurrency||4)<8;
-  const size=new THREE.Vector2(lowerPower?160:192,lowerPower?100:120);
-  function target():THREE.WebGLRenderTarget{return new THREE.WebGLRenderTarget(size.x,size.y,{type:THREE.UnsignedByteType,format:THREE.RGBAFormat,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false});}
-  let read=target(),write=target();
-  const simulationScene=new THREE.Scene(),simulationCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  const simulationMaterial=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{
-    uPrevious:{value:read.texture},uTexel:{value:new THREE.Vector2(1/size.x,1/size.y)},uDt:{value:.016},uAspect:{value:1},
-    uMouse:{value:new THREE.Vector2(.5,.5)},uForce:{value:new THREE.Vector2()},uInk:{value:0},uRadius:{value:.25},uInitialize:{value:1},uDissipation:{value:LIQUID_ARCHITECTURE_CONFIG.dissipation}
-  },vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`
-    precision highp float;
-    varying vec2 vUv;uniform sampler2D uPrevious;uniform vec2 uTexel,uMouse,uForce;uniform float uDt,uAspect,uInk,uRadius,uInitialize,uDissipation;
-    vec2 velocity(vec2 uv){return (texture2D(uPrevious,clamp(uv,0.,1.)).rg-vec2(.5019608))*2.;}
-    void main(){
-      if(uInitialize>.5){gl_FragColor=vec4(.5019608,.5019608,0.,1.);return;}
-      vec2 v=velocity(vUv);
-      vec2 advected=clamp(vUv-v*uDt*.19,0.,1.);
-      vec4 old=texture2D(uPrevious,advected);
-      v=(old.rg-vec2(.5019608))*2.;
-      vec2 l=velocity(vUv-vec2(uTexel.x,0.)),r=velocity(vUv+vec2(uTexel.x,0.));
-      vec2 b=velocity(vUv-vec2(0.,uTexel.y)),t=velocity(vUv+vec2(0.,uTexel.y));
-      v=mix(v,(l+r+b+t)*.25,.08);
-      // Local divergence relaxation and curl keep the advected field smooth and swirling.
-      float divergence=(r.x-l.x+t.y-b.y)*.5;
-      v-=vec2(r.x-l.x,t.y-b.y)*.08+vec2(divergence)*.025;
-      float curl=(r.y-l.y-t.x+b.x)*.5;
-      v+=vec2(-v.y,v.x)*curl*.18;
-      vec2 d=vUv-uMouse;d.x*=uAspect;
-      float influence=exp(-dot(d,d)/max(uRadius*uRadius,.0001)*2.2);
-      vec2 tangent=vec2(-d.y,d.x);
-      v+=(uForce*1.35+tangent*length(uForce)*1.8)*influence;
-      v*=exp(-uDt*uDissipation);
-      float density=old.b*exp(-uDt*uDissipation*.55);
-      density=mix(density,(texture2D(uPrevious,vUv+vec2(uTexel.x,0.)).b+texture2D(uPrevious,vUv-vec2(uTexel.x,0.)).b+texture2D(uPrevious,vUv+vec2(0.,uTexel.y)).b+texture2D(uPrevious,vUv-vec2(0.,uTexel.y)).b)*.25,.035);
-      density=clamp(density+influence*uInk,0.,1.);
-      gl_FragColor=vec4(clamp(v*.5+vec2(.5019608),0.,1.),density,1.);
-    }`
-  });
-  const quadGeometry=new THREE.PlaneGeometry(2,2);simulationScene.add(new THREE.Mesh(quadGeometry,simulationMaterial));
-  function initialize():void{const prior=renderer.getRenderTarget();simulationMaterial.uniforms.uInitialize.value=1;renderer.setRenderTarget(read);renderer.render(simulationScene,simulationCamera);renderer.setRenderTarget(write);renderer.render(simulationScene,simulationCamera);renderer.setRenderTarget(prior);simulationMaterial.uniforms.uInitialize.value=0;}
-  initialize();
-  const fieldGeometry=new THREE.PlaneGeometry(1,1);
-  const fieldMaterial=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uFlow:{value:read.texture},uFade:{value:0}},
-    vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 vUv;uniform sampler2D uFlow;uniform float uFade;void main(){vec4 f=texture2D(uFlow,vUv);float d=smoothstep(.025,.7,f.b);vec3 forest=vec3(.11,.21,.176);gl_FragColor=vec4(forest,d*.075*uFade);}`});
-  const field=new THREE.Mesh(fieldGeometry,fieldMaterial);field.position.z=-35;group.add(field);
-  // Every instance owns the same adjacent footprint for its entire lifetime.
-  const columns=lowerPower?36:44,rows=lowerPower?23:28,count=columns*rows;
-  const geometry=new RoundedBoxGeometry(1,1,1,1,.04),coords=new Float32Array(count*2);
-  for(let i=0;i<count;i++){const col=i%columns,row=Math.floor(i/columns);coords[i*2]=(col+.5)/columns;coords[i*2+1]=(row+.5)/rows;}
-  geometry.setAttribute('iFlowUv',new THREE.InstancedBufferAttribute(coords,2));
-  const material=new THREE.MeshStandardMaterial({color:0x34363b,metalness:.82,roughness:.34,emissive:0x1c362d,emissiveIntensity:.12,transparent:true,opacity:.65,depthWrite:false});
-  const uniforms={uFlow:{value:read.texture},uCell:{value:new THREE.Vector2(1,1)},uFlowTexel:{value:new THREE.Vector2(1/size.x,1/size.y)},uFade:{value:0},uSpacing:{value:LIQUID_ARCHITECTURE_CONFIG.cubeSpacingPx},uDisplacement:{value:LIQUID_ARCHITECTURE_CONFIG.displacementStrength}};
-  material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,uniforms);
-    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-      attribute vec2 iFlowUv;uniform sampler2D uFlow;uniform vec2 uCell,uFlowTexel;uniform float uSpacing,uDisplacement;varying float vMatter;varying float vMetalEdge;varying float vTopFace;`);
-    shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
-      vec4 liquid=texture2D(uFlow,iFlowUv);
-      vec2 stepX=vec2(uFlowTexel.x*2.,0.),stepY=vec2(0.,uFlowTexel.y*2.);
-      float density=(liquid.b*4.+texture2D(uFlow,iFlowUv-stepX).b+texture2D(uFlow,iFlowUv+stepX).b+texture2D(uFlow,iFlowUv-stepY).b+texture2D(uFlow,iFlowUv+stepY).b)/8.;
-      vec2 flow=(liquid.rg-vec2(.5019608))*2.;
-      float formation=smoothstep(.008,.15,density);
-      vMatter=formation;
-      vec3 edge=abs(position);float second=min(max(edge.x,edge.y),max(min(edge.x,edge.y),edge.z));vMetalEdge=smoothstep(.40,.49,second);
-      vTopFace=smoothstep(.3,.9,normal.z);
-      float wave=clamp(density+length(flow)*.65,0.,1.);
-      float elevation=1.0+formation*(14.+wave*85.*uDisplacement);
-      vec3 transformed=position*vec3(max(1.,uCell.x-uSpacing),max(1.,uCell.y-uSpacing),elevation);
-      transformed.z+=elevation*.5;
-    `);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vMatter; varying float vMetalEdge;varying float vTopFace;uniform float uFade;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>','#include <alphatest_fragment>\n diffuseColor.a*=vMatter*uFade; if(diffuseColor.a<0.012) discard;');
-    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight*=mix(.62,1.35,vTopFace);outgoingLight=mix(outgoingLight,vec3(.71,.60,.44),vMetalEdge*.12);\n#include <opaque_fragment>');
+function fract(v: number): number {
+  return v - Math.floor(v);
+}
+
+function hash3(x: number, y: number, z: number): number {
+  return fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123);
+}
+
+function smoothValueNoise3(x: number, y: number, z: number): number {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const iz = Math.floor(z);
+  const fx = x - ix;
+  const fy = y - iy;
+  const fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const uz = fz * fz * (3 - 2 * fz);
+
+  const n000 = hash3(ix, iy, iz);
+  const n100 = hash3(ix + 1, iy, iz);
+  const n010 = hash3(ix, iy + 1, iz);
+  const n110 = hash3(ix + 1, iy + 1, iz);
+  const n001 = hash3(ix, iy, iz + 1);
+  const n101 = hash3(ix + 1, iy, iz + 1);
+  const n011 = hash3(ix, iy + 1, iz + 1);
+  const n111 = hash3(ix + 1, iy + 1, iz + 1);
+
+  const nx00 = n000 + (n100 - n000) * ux;
+  const nx10 = n010 + (n110 - n010) * ux;
+  const nx01 = n001 + (n101 - n001) * ux;
+  const nx11 = n011 + (n111 - n011) * ux;
+  const nxy0 = nx00 + (nx10 - nx00) * uy;
+  const nxy1 = nx01 + (nx11 - nx01) * uy;
+  return nxy0 + (nxy1 - nxy0) * uz;
+}
+
+function fbm3(x: number, y: number, z: number): number {
+  let value = 0;
+  let amp = 0.52;
+  let freq = 1.0;
+  for (let i = 0; i < 4; i += 1) {
+    value += amp * (smoothValueNoise3(x * freq, y * freq, z * freq) * 2 - 1);
+    freq *= 2.05;
+    amp *= 0.5;
+  }
+  return value;
+}
+
+/**
+ * Evaluates a crisp continental elevation field on the unit sphere so the
+ * particle globe forms realistic landmass clusters and coastlines.
+ */
+function continentElevation(nx: number, ny: number, nz: number): number {
+  const lon = Math.atan2(nz, nx);
+  const lat = Math.asin(THREE.MathUtils.clamp(ny, -1, 1));
+
+  // Broad tectonic lobes shaped to evoke major continental masses across hemispheres.
+  const americas = Math.exp(-Math.pow((lon + 1.45) / 0.55, 2) - Math.pow((lat - 0.12) / 0.68, 2));
+  const eurasia = Math.exp(-Math.pow((lon - 1.15) / 0.92, 2) - Math.pow((lat - 0.48) / 0.45, 2));
+  const africa = Math.exp(-Math.pow((lon - 0.38) / 0.42, 2) - Math.pow((lat + 0.02) / 0.52, 2));
+  const oceania = Math.exp(-Math.pow((lon - 2.25) / 0.34, 2) - Math.pow((lat + 0.44) / 0.24, 2));
+  const polar = Math.exp(-Math.pow((lat + 1.32) / 0.22, 2)) * 0.55;
+
+  const macro = Math.max(americas, eurasia, africa, oceania, polar);
+  const detail = fbm3(nx * 2.6 + 1.4, ny * 2.6 - 0.8, nz * 2.6 + 2.1);
+  const coastline = fbm3(nx * 6.2 - 3.1, ny * 6.2 + 1.7, nz * 6.2 - 0.4) * 0.26;
+  return macro * 0.82 + detail * 0.44 + coastline;
+}
+
+interface LayoutTarget {
+  x: number;
+  y: number;
+  z: number;
+  brightness: number;
+  isSatellite: number;
+}
+
+/** Samples points along a 3D rectangle border or filled bar for the browser UI targets. */
+function pushRectOutline(
+  out: LayoutTarget[],
+  cx: number,
+  cy: number,
+  cz: number,
+  w: number,
+  h: number,
+  count: number,
+  brightness: number,
+  isSatellite: number,
+): void {
+  const perimeter = 2 * (w + h);
+  for (let i = 0; i < count; i += 1) {
+    const t = ((i + Math.random() * 0.65) / count) * perimeter;
+    let x = 0;
+    let y = 0;
+    if (t < w) {
+      x = -w / 2 + t;
+      y = h / 2;
+    } else if (t < w + h) {
+      x = w / 2;
+      y = h / 2 - (t - w);
+    } else if (t < 2 * w + h) {
+      x = w / 2 - (t - w - h);
+      y = -h / 2;
+    } else {
+      x = -w / 2;
+      y = -h / 2 + (t - 2 * w - h);
+    }
+    out.push({ x: cx + x, y: cy + y, z: cz, brightness, isSatellite });
+  }
+}
+
+function pushRectFill(
+  out: LayoutTarget[],
+  cx: number,
+  cy: number,
+  cz: number,
+  w: number,
+  h: number,
+  count: number,
+  brightness: number,
+  isSatellite: number,
+): void {
+  for (let i = 0; i < count; i += 1) {
+    out.push({
+      x: cx + (Math.random() - 0.5) * w,
+      y: cy + (Math.random() - 0.5) * h,
+      z: cz + (Math.random() - 0.5) * 0.012,
+      brightness,
+      isSatellite,
+    });
+  }
+}
+
+function pushLineSegment(
+  out: LayoutTarget[],
+  x0: number,
+  y0: number,
+  z0: number,
+  x1: number,
+  y1: number,
+  z1: number,
+  count: number,
+  brightness: number,
+  isSatellite: number,
+): void {
+  for (let i = 0; i < count; i += 1) {
+    const t = (i + Math.random() * 0.5) / count;
+    out.push({
+      x: x0 + (x1 - x0) * t,
+      y: y0 + (y1 - y0) * t,
+      z: z0 + (z1 - z0) * t,
+      brightness,
+      isSatellite,
+    });
+  }
+}
+
+function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
+  const targets: LayoutTarget[] = [];
+  const scale = totalCount / 6000;
+  const n = (base: number): number => Math.max(4, Math.round(base * scale));
+
+  // Main central floating browser window (2.7 x 1.72)
+  pushRectOutline(targets, 0, 0, 0, 2.72, 1.72, n(520), 1.0, 0);
+  // Chrome top bar + traffic dots + URL pill
+  pushLineSegment(targets, -1.36, 0.68, 0, 1.36, 0.68, 0, n(150), 0.88, 0);
+  pushRectFill(targets, -1.21, 0.77, 0.01, 0.032, 0.032, n(12), 1.0, 0);
+  pushRectFill(targets, -1.14, 0.77, 0.01, 0.032, 0.032, n(12), 0.78, 0);
+  pushRectFill(targets, -1.07, 0.77, 0.01, 0.032, 0.032, n(12), 0.6, 0);
+  pushRectOutline(targets, 0.0, 0.77, 0.01, 0.86, 0.085, n(95), 0.72, 0);
+
+  // Inner website navbar
+  pushRectFill(targets, -1.04, 0.56, 0.02, 0.34, 0.045, n(55), 0.95, 0);
+  pushRectFill(targets, 0.44, 0.56, 0.02, 0.16, 0.022, n(20), 0.65, 0);
+  pushRectFill(targets, 0.68, 0.56, 0.02, 0.16, 0.022, n(20), 0.65, 0);
+  pushRectFill(targets, 0.92, 0.56, 0.02, 0.16, 0.022, n(20), 0.65, 0);
+  pushRectOutline(targets, 1.16, 0.56, 0.02, 0.18, 0.055, n(35), 0.9, 0);
+
+  // Hero typography lines & CTA pills inside browser
+  pushRectFill(targets, -0.74, 0.34, 0.04, 0.94, 0.085, n(240), 1.0, 0);
+  pushRectFill(targets, -0.82, 0.21, 0.04, 0.78, 0.08, n(200), 0.92, 0);
+  pushRectFill(targets, -0.86, 0.08, 0.03, 0.70, 0.026, n(70), 0.58, 0);
+  pushRectFill(targets, -0.94, 0.02, 0.03, 0.54, 0.026, n(55), 0.52, 0);
+  pushRectFill(targets, -1.03, -0.10, 0.05, 0.36, 0.085, n(110), 1.0, 0);
+  pushRectOutline(targets, -0.60, -0.10, 0.05, 0.36, 0.085, n(75), 0.85, 0);
+
+  // Editorial image showcase block on right half of browser
+  pushRectOutline(targets, 0.66, 0.14, 0.05, 1.06, 0.62, n(240), 0.96, 0);
+  // Subtle perspective/architectural raster inside image frame
+  for (let row = 0; row < 7; row += 1) {
+    const y = -0.11 + row * 0.084;
+    pushLineSegment(targets, 0.19, y, 0.05, 1.13, y + (row % 2 === 0 ? 0.02 : -0.02), 0.05, n(28), 0.42, 0);
+  }
+  pushRectOutline(targets, 0.66, 0.14, 0.08, 0.42, 0.42, n(110), 0.95, 0);
+
+  // Lower UI component cards row (3 modules)
+  const cardXs = [-0.82, 0.0, 0.82];
+  for (const cx of cardXs) {
+    pushRectOutline(targets, cx, -0.49, 0.04, 0.74, 0.42, n(170), 0.88, 0);
+    pushRectFill(targets, cx - 0.14, -0.37, 0.05, 0.32, 0.035, n(40), 0.92, 0);
+    pushRectFill(targets, cx - 0.04, -0.46, 0.05, 0.52, 0.02, n(35), 0.54, 0);
+    pushRectFill(targets, cx - 0.09, -0.53, 0.05, 0.42, 0.02, n(30), 0.48, 0);
+    pushLineSegment(targets, cx - 0.28, -0.62, 0.05, cx + 0.28, -0.59, 0.05, n(26), 0.76, 0);
+  }
+
+  // Satellite 1 (Left floating mobile / UI panel)
+  const leftSatX = -1.94;
+  const leftSatY = -0.10;
+  const leftSatZ = 0.26;
+  pushRectOutline(targets, leftSatX, leftSatY, leftSatZ, 0.66, 1.12, n(220), 0.94, 1);
+  pushLineSegment(targets, leftSatX - 0.33, leftSatY + 0.40, leftSatZ, leftSatX + 0.33, leftSatY + 0.40, leftSatZ, n(45), 0.78, 1);
+  pushRectFill(targets, leftSatX, leftSatY + 0.22, leftSatZ + 0.02, 0.46, 0.18, n(95), 0.82, 1);
+  pushRectFill(targets, leftSatX, leftSatY - 0.06, leftSatZ + 0.02, 0.46, 0.04, n(38), 0.64, 1);
+  pushRectFill(targets, leftSatX - 0.06, leftSatY - 0.15, leftSatZ + 0.02, 0.34, 0.04, n(28), 0.52, 1);
+  pushRectOutline(targets, leftSatX, leftSatY - 0.35, leftSatZ + 0.02, 0.46, 0.22, n(70), 0.86, 1);
+
+  // Satellite 2 (Right floating mini browser / component card)
+  const rightSatX = 1.96;
+  const rightSatY = 0.26;
+  const rightSatZ = 0.22;
+  pushRectOutline(targets, rightSatX, rightSatY, rightSatZ, 0.88, 0.64, n(210), 0.94, 1);
+  pushLineSegment(targets, rightSatX - 0.44, rightSatY + 0.20, rightSatZ, rightSatX + 0.44, rightSatY + 0.20, rightSatZ, n(55), 0.8, 1);
+  pushRectFill(targets, rightSatX - 0.18, rightSatY + 0.02, rightSatZ + 0.02, 0.34, 0.20, n(85), 0.85, 1);
+  pushRectFill(targets, rightSatX + 0.20, rightSatY + 0.06, rightSatZ + 0.02, 0.28, 0.04, n(32), 0.7, 1);
+  pushRectFill(targets, rightSatX + 0.18, rightSatY - 0.03, rightSatZ + 0.02, 0.24, 0.04, n(28), 0.56, 1);
+  pushLineSegment(targets, rightSatX - 0.34, rightSatY - 0.19, rightSatZ + 0.02, rightSatX + 0.34, rightSatY - 0.19, rightSatZ + 0.02, n(44), 0.72, 1);
+
+  // Satellite 3 (Bottom-right micro code / API card)
+  const codeSatX = 1.72;
+  const codeSatY = -0.56;
+  const codeSatZ = 0.34;
+  pushRectOutline(targets, codeSatX, codeSatY, codeSatZ, 0.68, 0.42, n(150), 0.9, 1);
+  pushRectFill(targets, codeSatX - 0.10, codeSatY + 0.08, codeSatZ + 0.02, 0.32, 0.03, n(26), 0.85, 1);
+  pushRectFill(targets, codeSatX - 0.02, codeSatY - 0.01, codeSatZ + 0.02, 0.46, 0.028, n(32), 0.64, 1);
+  pushRectFill(targets, codeSatX - 0.12, codeSatY - 0.10, codeSatZ + 0.02, 0.28, 0.028, n(24), 0.55, 1);
+
+  // Connectivity particle bridges between central browser and satellite windows
+  pushLineSegment(targets, -1.36, 0.05, 0.02, -1.61, -0.02, 0.24, n(45), 0.78, 1);
+  pushLineSegment(targets, 1.36, 0.28, 0.02, 1.52, 0.26, 0.20, n(42), 0.78, 1);
+  pushLineSegment(targets, 1.24, -0.48, 0.04, 1.38, -0.54, 0.32, n(38), 0.74, 1);
+
+  // Fill any remaining budget as luminous floating particles around the interface
+  while (targets.length < totalCount) {
+    const angle = Math.random() * Math.PI * 2;
+    const radius = 1.3 + Math.random() * 1.45;
+    targets.push({
+      x: Math.cos(angle) * radius * 1.15,
+      y: Math.sin(angle) * radius * 0.68,
+      z: (Math.random() - 0.5) * 0.8,
+      brightness: 0.35 + Math.random() * 0.45,
+      isSatellite: Math.random() > 0.5 ? 1 : 0,
+    });
+  }
+
+  return targets.slice(0, totalCount);
+}
+
+function buildWireframeLines(): { geometry: THREE.BufferGeometry; satelliteGeometry: THREE.BufferGeometry } {
+  const mainVerts: number[] = [];
+  const satVerts: number[] = [];
+
+  const addRect = (arr: number[], cx: number, cy: number, cz: number, w: number, h: number): void => {
+    const x0 = cx - w / 2;
+    const x1 = cx + w / 2;
+    const y0 = cy - h / 2;
+    const y1 = cy + h / 2;
+    arr.push(
+      x0, y1, cz, x1, y1, cz,
+      x1, y1, cz, x1, y0, cz,
+      x1, y0, cz, x0, y0, cz,
+      x0, y0, cz, x0, y1, cz,
+    );
   };
-  material.customProgramCacheKey=()=> 'liquid-architecture-connected-v1';
-  const cubes=new THREE.InstancedMesh(geometry,material,count);cubes.frustumCulled=false;cubes.instanceMatrix.setUsage(THREE.StaticDrawUsage);group.add(cubes);
-  let width=1,height=1,viewWidth=1,viewHeight=1,lastInput=0,expiry=0,hadPointer=false,lastX=0,lastY=0;
-  const point=new THREE.Vector2(.5,.5),force=new THREE.Vector2();let ink=0;
-  const dummy=new THREE.Object3D();
-  function resize(w:number,h:number,worldWidth:number,worldHeight:number):void{
-    width=w;height=h;viewWidth=worldWidth;viewHeight=worldHeight;group.scale.setScalar(worldWidth/w);const surfaceHeight=h/Math.cos(.5);field.scale.set(w,surfaceHeight,1);
-    for(let i=0;i<count;i++){dummy.position.set((coords[i*2]-.5)*w,(coords[i*2+1]-.5)*surfaceHeight,0);dummy.updateMatrix();cubes.setMatrixAt(i,dummy.matrix);}cubes.instanceMatrix.needsUpdate=true;
-    uniforms.uCell.value.set(w/columns,surfaceHeight/rows);
-    simulationMaterial.uniforms.uAspect.value=w/h;simulationMaterial.uniforms.uRadius.value=Math.min(.7,LIQUID_ARCHITECTURE_CONFIG.interactionRadiusPx/h);
+
+  // Main browser outer frame & top bar
+  addRect(mainVerts, 0, 0, 0, 2.72, 1.72);
+  mainVerts.push(-1.36, 0.68, 0, 1.36, 0.68, 0);
+  addRect(mainVerts, 0, 0.77, 0.01, 0.86, 0.085);
+  addRect(mainVerts, 1.16, 0.56, 0.02, 0.18, 0.055);
+  addRect(mainVerts, -0.60, -0.10, 0.05, 0.36, 0.085);
+  addRect(mainVerts, 0.66, 0.14, 0.05, 1.06, 0.62);
+  addRect(mainVerts, 0.66, 0.14, 0.08, 0.42, 0.42);
+  for (const cx of [-0.82, 0, 0.82]) {
+    addRect(mainVerts, cx, -0.49, 0.04, 0.74, 0.42);
   }
-  function move(event:PointerEvent,rect:DOMRect):void{
-    const x=THREE.MathUtils.clamp((event.clientX-rect.left)/rect.width,0,1),y=THREE.MathUtils.clamp(1-(event.clientY-rect.top)/rect.height,0,1);
-    const now=performance.now(),dt=Math.max(16,now-lastInput);
-    if(now>expiry){initialize();force.set(0,0);ink=0;hadPointer=false;}
-    if(hadPointer){const dx=(x-lastX),dy=(y-lastY),speed=Math.min(1,Math.hypot(dx*rect.width,dy*rect.height)/dt*1.5);
-      force.x=THREE.MathUtils.clamp(force.x+dx*1.1*LIQUID_ARCHITECTURE_CONFIG.sensitivity,-.35,.35);force.y=THREE.MathUtils.clamp(force.y+dy*1.1*LIQUID_ARCHITECTURE_CONFIG.sensitivity,-.35,.35);ink=Math.min(.65,ink+.04+speed*.32);
-    }else{ink=.06;hadPointer=true;}
-    point.set(x,y);lastX=x;lastY=y;lastInput=now;expiry=now+LIQUID_ARCHITECTURE_CONFIG.trailLifetimeMs;group.visible=true;
+
+  // Satellite frames & subtle connectivity lines
+  addRect(satVerts, -1.94, -0.10, 0.26, 0.66, 1.12);
+  satVerts.push(-2.27, 0.30, 0.26, -1.61, 0.30, 0.26);
+  addRect(satVerts, -1.94, -0.45, 0.28, 0.46, 0.22);
+
+  addRect(satVerts, 1.96, 0.26, 0.22, 0.88, 0.64);
+  satVerts.push(1.52, 0.46, 0.22, 2.40, 0.46, 0.22);
+
+  addRect(satVerts, 1.72, -0.56, 0.34, 0.68, 0.42);
+
+  // Connecting lines from central browser to satellite nodes
+  satVerts.push(
+    -1.36, 0.05, 0.02, -1.61, -0.02, 0.24,
+    -1.36, -0.34, 0.02, -1.61, -0.42, 0.26,
+    1.36, 0.28, 0.02, 1.52, 0.26, 0.20,
+    1.24, -0.48, 0.04, 1.38, -0.54, 0.32,
+  );
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(mainVerts, 3));
+
+  const satelliteGeometry = new THREE.BufferGeometry();
+  satelliteGeometry.setAttribute('position', new THREE.Float32BufferAttribute(satVerts, 3));
+
+  return { geometry, satelliteGeometry };
+}
+
+function buildOrbitalRings(radius: number): THREE.Group {
+  const rings = new THREE.Group();
+  const specs = [
+    { r: radius * 1.24, tiltX: 1.18, tiltZ: 0.34, opacity: 0.26, segments: 128, angles: [0.4, 3.6] },
+    { r: radius * 1.40, tiltX: 1.42, tiltZ: -0.52, opacity: 0.18, segments: 128, angles: [1.5, 4.9] },
+    { r: radius * 1.56, tiltX: 0.92, tiltZ: 0.88, opacity: 0.12, segments: 128, angles: [2.7] },
+  ];
+
+  for (const spec of specs) {
+    const pts: number[] = [];
+    for (let i = 0; i < spec.segments; i += 1) {
+      const theta = (i / spec.segments) * Math.PI * 2;
+      pts.push(Math.cos(theta) * spec.r, 0, Math.sin(theta) * spec.r);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: 0xd8dde6,
+      transparent: true,
+      opacity: spec.opacity,
+      depthWrite: false,
+    });
+    const loop = new THREE.LineLoop(geo, mat);
+    loop.rotation.set(spec.tiltX, 0, spec.tiltZ);
+    loop.userData.baseOpacity = spec.opacity;
+
+    // Small glowing #FFC928 orbital nodes traveling along each silver ring.
+    const nodeVerts: number[] = [];
+    for (const a of spec.angles) {
+      nodeVerts.push(Math.cos(a) * spec.r, 0, Math.sin(a) * spec.r);
+    }
+    const nodeGeo = new THREE.BufferGeometry();
+    nodeGeo.setAttribute('position', new THREE.Float32BufferAttribute(nodeVerts, 3));
+    const nodeMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uOpacity: { value: 1 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      },
+      vertexShader: /* glsl */ `
+        uniform float uPixelRatio;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(22.0 * uPixelRatio / max(1.0, -mv.z), 4.0, 11.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        precision highp float;
+        uniform float uOpacity;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          float core = exp(-d * d * 24.0);
+          float halo = smoothstep(0.5, 0.05, d) * 0.5;
+          vec3 gold = mix(vec3(1.0, 0.788, 0.157), vec3(1.0), core * 0.65);
+          gl_FragColor = vec4(gold, clamp((core + halo) * uOpacity, 0.0, 1.0));
+        }
+      `,
+    });
+    const nodes = new THREE.Points(nodeGeo, nodeMat);
+    loop.add(nodes);
+
+    rings.add(loop);
   }
-  function leave():void{hadPointer=false;}
-  function update(delta:number,time:number):boolean{
-    if(time>expiry){group.visible=false;return false;}
-    const dt=Math.max(.008,Math.min(delta||.016,.05)),u=simulationMaterial.uniforms;
-    const fade=THREE.MathUtils.clamp((expiry-time)/250,0,1);uniforms.uFade.value=fade;fieldMaterial.uniforms.uFade.value=fade;
-    u.uPrevious.value=read.texture;u.uDt.value=dt;u.uMouse.value.copy(point);u.uForce.value.copy(force);u.uInk.value=ink;
-    const prior=renderer.getRenderTarget();renderer.setRenderTarget(write);renderer.render(simulationScene,simulationCamera);renderer.setRenderTarget(prior);
-    const swap=read;read=write;write=swap;uniforms.uFlow.value=read.texture;fieldMaterial.uniforms.uFlow.value=read.texture;
-    force.set(0,0);ink=0;return true;
+
+  return rings;
+}
+
+/**
+ * Builds the 4-phase looping 3D Globe-to-Website particle & wireframe system.
+ */
+export function createHeroScene(
+  scene: THREE.Scene,
+  reduced: boolean,
+  mobileQuality: boolean,
+): HeroSceneController {
+  const root = new THREE.Group();
+  scene.add(root);
+
+  const lowerPower = mobileQuality || (navigator.hardwareConcurrency || 4) < 8;
+  const particleCount = lowerPower ? 3400 : 6200;
+  const dustCount = lowerPower ? 180 : 340;
+  const globeRadius = 1.48;
+
+  const websiteTargets = buildWebsiteTargets(particleCount);
+
+  const globePositions = new Float32Array(particleCount * 3);
+  const webPositions = new Float32Array(particleCount * 3);
+  const seeds = new Float32Array(particleCount * 4);
+  const roles = new Float32Array(particleCount * 2);
+
+  // Distribute globe points using a Fibonacci sphere biased toward landmass & coastline density.
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  let placed = 0;
+  let sampleIdx = 0;
+  const maxAttempts = particleCount * 6;
+
+  while (placed < particleCount && sampleIdx < maxAttempts) {
+    const t = (sampleIdx + 0.5) / maxAttempts;
+    const y = 1 - 2 * t;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const phi = goldenAngle * sampleIdx;
+    const nx = Math.cos(phi) * r;
+    const nz = Math.sin(phi) * r;
+    sampleIdx += 1;
+
+    const elev = continentElevation(nx, y, nz);
+    const isLand = elev > 0.16;
+    const isCoast = Math.abs(elev - 0.16) < 0.055;
+    const isGraticule = Math.abs(Math.sin(Math.atan2(nz, nx) * 6)) < 0.045 || Math.abs(Math.sin(Math.asin(y) * 6)) < 0.045;
+
+    // Prioritize continents, coastlines, and faint spherical graticule arcs over open ocean.
+    const keepChance = isCoast ? 0.96 : isLand ? 0.72 : isGraticule ? 0.18 : 0.045;
+    if (Math.random() > keepChance && maxAttempts - sampleIdx > particleCount - placed) {
+      continue;
+    }
+
+    const radiusJitter = globeRadius * (isCoast ? 1.004 : 0.992 + Math.random() * 0.016);
+    globePositions[placed * 3] = nx * radiusJitter;
+    globePositions[placed * 3 + 1] = y * radiusJitter;
+    globePositions[placed * 3 + 2] = nz * radiusJitter;
+
+    const target = websiteTargets[placed];
+    webPositions[placed * 3] = target.x;
+    webPositions[placed * 3 + 1] = target.y;
+    webPositions[placed * 3 + 2] = target.z;
+
+    seeds[placed * 4] = Math.random();
+    seeds[placed * 4 + 1] = Math.random();
+    seeds[placed * 4 + 2] = Math.random();
+    seeds[placed * 4 + 3] = Math.random();
+
+    const globeLum = isCoast ? 1.0 : isLand ? 0.78 + Math.random() * 0.22 : 0.34;
+    roles[placed * 2] = globeLum;
+    roles[placed * 2 + 1] = target.brightness * (target.isSatellite > 0.5 ? -1 : 1);
+
+    placed += 1;
   }
-  group.visible=false;
-  return {resize,move,leave,update,dispose(){scene.remove(group);quadGeometry.dispose();simulationMaterial.dispose();read.dispose();write.dispose();fieldGeometry.dispose();fieldMaterial.dispose();geometry.dispose();material.dispose();}};
+
+  const particleGeometry = new THREE.BufferGeometry();
+  particleGeometry.setAttribute('position', new THREE.BufferAttribute(globePositions, 3));
+  particleGeometry.setAttribute('aWebPos', new THREE.BufferAttribute(webPositions, 3));
+  particleGeometry.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+  particleGeometry.setAttribute('aRole', new THREE.BufferAttribute(roles, 2));
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+    uMorph: { value: 0 },
+    uSwirl: { value: 0 },
+    uSatellites: { value: 0 },
+    uGlobeAngle: { value: 0 },
+    uWebTilt: { value: new THREE.Vector2(0, 0) },
+  };
+
+  const particleMaterial = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms,
+    vertexShader: /* glsl */ `
+      attribute vec3 aWebPos;
+      attribute vec4 aSeed;
+      attribute vec2 aRole;
+
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uMorph;
+      uniform float uSwirl;
+      uniform float uSatellites;
+      uniform float uGlobeAngle;
+      uniform vec2 uWebTilt;
+
+      varying float vAlpha;
+      varying float vSilver;
+      varying float vSeed;
+      varying float vGold;
+
+      mat2 rot2(float a) {
+        float c = cos(a), s = sin(a);
+        return mat2(c, -s, s, c);
+      }
+
+      void main() {
+        float stagger = aSeed.x;
+        float localMorph = smoothstep(stagger * 0.22, 0.78 + stagger * 0.22, uMorph);
+        float arc = sin(localMorph * 3.14159265);
+
+        // Rotate globe smoothly around Y with slight axial tilt.
+        vec3 globePos = position;
+        globePos.xz = rot2(uGlobeAngle) * globePos.xz;
+        globePos.yz = rot2(0.24) * globePos.yz;
+
+        // Ambient floating micro-drift on particles.
+        float floatPhase = uTime * (0.45 + aSeed.y * 0.55) + aSeed.z * 6.2831;
+        vec3 microDrift = vec3(
+          sin(floatPhase),
+          cos(floatPhase * 0.83 + aSeed.w * 3.14),
+          sin(floatPhase * 0.67 - aSeed.x * 4.2)
+        ) * (0.012 + 0.032 * arc);
+
+        // Target website coordinates with gentle 3D inspection tilt in Phase 3.
+        vec3 webPos = aWebPos;
+        float isSatellite = aRole.y < 0.0 ? 1.0 : 0.0;
+        if (isSatellite > 0.5) {
+          float satScale = mix(0.65, 1.0, uSatellites);
+          webPos *= satScale;
+        }
+        webPos.xz = rot2(uWebTilt.x) * webPos.xz;
+        webPos.yz = rot2(uWebTilt.y) * webPos.yz;
+
+        // Swirling helical trajectory between globe and website interface.
+        float swirlAngle = arc * uSwirl * (1.8 + aSeed.y * 2.2);
+        vec3 midPos = mix(globePos, webPos, localMorph);
+        midPos.xz = rot2(swirlAngle) * midPos.xz;
+        float radialExpand = arc * abs(uSwirl) * (0.35 + aSeed.z * 0.72);
+        vec3 swirlOut = normalize(midPos + vec3(0.001, 0.002, 0.001)) * radialExpand;
+        swirlOut.y += sin(localMorph * 6.2831 + aSeed.w * 6.2831) * arc * 0.22;
+
+        vec3 finalPos = midPos + swirlOut + microDrift;
+
+        vec4 mvPosition = modelViewMatrix * vec4(finalPos, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+
+        // Depth-aware lighting & Phase 3 satellite fade.
+        float globeDepth = smoothstep(-1.45, 1.45, globePos.z);
+        float globeBright = aRole.x * mix(0.28, 1.0, globeDepth);
+        float webBright = abs(aRole.y) * mix(1.0, uSatellites, isSatellite);
+        float baseAlpha = mix(globeBright, webBright, localMorph);
+
+        float twinkle = 0.82 + 0.18 * sin(uTime * (1.6 + aSeed.w * 2.1) + aSeed.z * 25.0);
+        vAlpha = clamp(baseAlpha * twinkle + arc * 0.16, 0.0, 1.0);
+        vSilver = mix(globeDepth * 0.75, 0.85, localMorph);
+        vSeed = aSeed.w;
+        vGold = step(0.935, aSeed.z) * step(0.65, aRole.x);
+
+        float baseSize = mix(11.0 + aRole.x * 7.5, 9.5 + abs(aRole.y) * 5.0, localMorph);
+        gl_PointSize = clamp((baseSize + arc * 5.0 + vGold * 3.0) * uPixelRatio / max(1.0, -mvPosition.z), 1.4, 15.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+
+      varying float vAlpha;
+      varying float vSilver;
+      varying float vSeed;
+      varying float vGold;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float d = length(uv);
+        if (d > 0.5) discard;
+
+        float core = exp(-d * d * 18.0);
+        float halo = smoothstep(0.5, 0.05, d) * 0.42;
+        float intensity = (core + halo) * vAlpha;
+
+        vec3 pureWhite = vec3(1.0, 1.0, 1.0);
+        vec3 coolSilver = vec3(0.76, 0.79, 0.84);
+        vec3 accentGold = vec3(1.0, 0.788, 0.157);
+        vec3 color = mix(coolSilver, pureWhite, clamp(core * 0.85 + vSilver * 0.25, 0.0, 1.0));
+        color = mix(color, accentGold, vGold * (1.0 - core * 0.35));
+
+        gl_FragColor = vec4(color, clamp(intensity, 0.0, 1.0));
+      }
+    `,
+  });
+
+  const particles = new THREE.Points(particleGeometry, particleMaterial);
+  root.add(particles);
+
+  // Ambient glittering orbital dust
+  const dustPositions = new Float32Array(dustCount * 3);
+  const dustSeeds = new Float32Array(dustCount * 2);
+  for (let i = 0; i < dustCount; i += 1) {
+    const r = 1.65 + Math.random() * 2.1;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    dustPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.35;
+    dustPositions[i * 3 + 1] = r * Math.cos(phi) * 0.88;
+    dustPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) * 0.9;
+    dustSeeds[i * 2] = Math.random();
+    dustSeeds[i * 2 + 1] = Math.random();
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+  dustGeo.setAttribute('aDustSeed', new THREE.BufferAttribute(dustSeeds, 2));
+
+  const dustMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uTime: uniforms.uTime,
+      uPixelRatio: uniforms.uPixelRatio,
+    },
+    vertexShader: /* glsl */ `
+      attribute vec2 aDustSeed;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vDustAlpha;
+
+      void main() {
+        vec3 pos = position;
+        float phase = uTime * 0.28 + aDustSeed.x * 6.2831;
+        pos.x += sin(phase) * 0.09;
+        pos.y += cos(phase * 0.77 + aDustSeed.y * 4.0) * 0.08;
+        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float glitter = pow(0.5 + 0.5 * sin(uTime * (1.8 + aDustSeed.y * 2.4) + aDustSeed.x * 19.0), 2.5);
+        vDustAlpha = 0.12 + glitter * 0.45;
+        gl_PointSize = clamp((6.5 + glitter * 4.5) * uPixelRatio / max(1.0, -mv.z), 1.0, 8.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      precision highp float;
+      varying float vDustAlpha;
+      void main() {
+        float d = length(gl_PointCoord - vec2(0.5));
+        if (d > 0.5) discard;
+        float glow = exp(-d * d * 16.0) * vDustAlpha;
+        gl_FragColor = vec4(0.92, 0.94, 0.98, glow);
+      }
+    `,
+  });
+  const dust = new THREE.Points(dustGeo, dustMat);
+  root.add(dust);
+
+  // Fine silver orbital rings around the globe
+  const orbitalRings = buildOrbitalRings(globeRadius);
+  root.add(orbitalRings);
+
+  // Subtle architectural wireframe overlays for browser windows & connectivity lines
+  const { geometry: mainWireGeo, satelliteGeometry: satWireGeo } = buildWireframeLines();
+  const mainWireMat = new THREE.LineBasicMaterial({
+    color: 0xe5e8ee,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const satWireMat = new THREE.LineBasicMaterial({
+    color: 0xc2c8d4,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const wireGroup = new THREE.Group();
+  const mainWire = new THREE.LineSegments(mainWireGeo, mainWireMat);
+  const satWire = new THREE.LineSegments(satWireGeo, satWireMat);
+  wireGroup.add(mainWire, satWire);
+  root.add(wireGroup);
+
+  const animState = {
+    morph: 0,
+    swirl: 0,
+    wireframe: 0,
+    satellites: 0,
+    rings: 1,
+  };
+
+  let pointerX = 0;
+  let pointerY = 0;
+  let smoothPointerX = 0;
+  let smoothPointerY = 0;
+  let scrollProgress = 0;
+  let elapsed = 0;
+  let timeline: gsap.core.Timeline | null = null;
+
+  function buildTimeline(): void {
+    if (reduced || timeline) return;
+
+    timeline = gsap.timeline({ repeat: -1 });
+
+    // PHASE 1: Luminous Earth globe rotates with orbital rings (0s -> 4.4s)
+    timeline.to(animState, { duration: 4.4, morph: 0 }, 0);
+
+    // PHASE 2: Disintegration into swirling particles -> browser materialization (4.4s -> 9.2s)
+    timeline.to(animState, { rings: 0, duration: 1.5, ease: 'power2.inOut' }, 4.4);
+    timeline.to(animState, { morph: 1, duration: 4.5, ease: 'power2.inOut' }, 4.4);
+    timeline.to(animState, { swirl: 1.0, duration: 2.25, ease: 'sine.out' }, 4.4);
+    timeline.to(animState, { swirl: 0, duration: 2.25, ease: 'sine.in' }, 6.65);
+    timeline.to(animState, { wireframe: 1, duration: 1.8, ease: 'power2.out' }, 7.3);
+
+    // PHASE 3: Floating website interface + satellite UI modules + connectivity (9.2s -> 15.2s)
+    timeline.to(animState, { satellites: 1, duration: 1.6, ease: 'power3.out' }, 9.1);
+
+    // PHASE 4: Seamless disintegration back into the Earth globe (15.2s -> 20.0s)
+    timeline.to(animState, { satellites: 0, duration: 1.15, ease: 'power2.in' }, 15.0);
+    timeline.to(animState, { wireframe: 0, duration: 1.05, ease: 'power2.in' }, 15.1);
+    timeline.to(animState, { morph: 0, duration: 4.3, ease: 'power2.inOut' }, 15.5);
+    timeline.to(animState, { swirl: -0.9, duration: 2.15, ease: 'sine.out' }, 15.5);
+    timeline.to(animState, { swirl: 0, duration: 2.15, ease: 'sine.in' }, 17.65);
+    timeline.to(animState, { rings: 1, duration: 1.8, ease: 'power2.out' }, 18.0);
+  }
+
+  function start(): void {
+    buildTimeline();
+  }
+
+  function resize(width: number, height: number): void {
+    uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.5 : 2);
+    const aspect = width / Math.max(1, height);
+    const fitScale = aspect < 0.72 ? 0.62 : aspect < 1.05 ? 0.78 : 1.0;
+    root.scale.setScalar(fitScale);
+  }
+
+  function setPointer(x: number, y: number): void {
+    pointerX = THREE.MathUtils.clamp(x, -1, 1);
+    pointerY = THREE.MathUtils.clamp(y, -1, 1);
+  }
+
+  function setScrollProgress(progress: number): void {
+    scrollProgress = THREE.MathUtils.clamp(progress, 0, 1);
+  }
+
+  function update(delta: number): void {
+    if (!reduced) {
+      elapsed += delta;
+    }
+
+    smoothPointerX += (pointerX - smoothPointerX) * 0.06;
+    smoothPointerY += (pointerY - smoothPointerY) * 0.06;
+
+    uniforms.uTime.value = elapsed;
+    uniforms.uMorph.value = animState.morph;
+    uniforms.uSwirl.value = animState.swirl;
+    uniforms.uSatellites.value = animState.satellites;
+    uniforms.uGlobeAngle.value = elapsed * 0.22 + smoothPointerX * 0.18;
+
+    const webSwayX = Math.sin(elapsed * 0.45) * 0.18 * animState.morph + smoothPointerX * 0.16;
+    const webSwayY = Math.cos(elapsed * 0.35) * 0.07 * animState.morph - smoothPointerY * 0.12;
+    uniforms.uWebTilt.value.set(webSwayX, webSwayY);
+
+    // Keep wireframe synchronized with the 3D website sway & parallax.
+    wireGroup.rotation.set(webSwayY, webSwayX, 0);
+    mainWireMat.opacity = animState.wireframe * 0.34;
+    satWireMat.opacity = animState.wireframe * animState.satellites * 0.28;
+    const satScale = THREE.MathUtils.lerp(0.65, 1, animState.satellites);
+    satWire.scale.setScalar(satScale);
+
+    // Subtle orbital ring rotation & visibility.
+    orbitalRings.visible = animState.rings > 0.01;
+    orbitalRings.rotation.y = elapsed * 0.14;
+    orbitalRings.children.forEach((child, index) => {
+      const line = child as THREE.LineLoop;
+      line.rotation.y = elapsed * (0.12 + index * 0.06) * (index % 2 === 0 ? 1 : -1);
+      const mat = line.material as THREE.LineBasicMaterial;
+      mat.opacity = (line.userData.baseOpacity as number) * animState.rings;
+      const nodes = line.children[0] as THREE.Points | undefined;
+      if (nodes) {
+        const nodeMat = nodes.material as THREE.ShaderMaterial;
+        nodeMat.uniforms.uOpacity.value = animState.rings;
+        nodeMat.uniforms.uPixelRatio.value = uniforms.uPixelRatio.value;
+      }
+    });
+
+    // Subtle global parallax & scroll transition depth.
+    root.rotation.y = smoothPointerX * 0.11;
+    root.rotation.x = smoothPointerY * 0.07 - scrollProgress * 0.25;
+    root.position.y = 0.08 + scrollProgress * 0.65;
+    root.position.z = -scrollProgress * 2.2;
+  }
+
+  function dispose(): void {
+    timeline?.kill();
+    timeline = null;
+    scene.remove(root);
+    particleGeometry.dispose();
+    particleMaterial.dispose();
+    dustGeo.dispose();
+    dustMat.dispose();
+    mainWireGeo.dispose();
+    satWireGeo.dispose();
+    mainWireMat.dispose();
+    satWireMat.dispose();
+    orbitalRings.children.forEach((child) => {
+      const line = child as THREE.LineLoop;
+      line.geometry.dispose();
+      (line.material as THREE.Material).dispose();
+      const nodes = line.children[0] as THREE.Points | undefined;
+      if (nodes) {
+        nodes.geometry.dispose();
+        (nodes.material as THREE.Material).dispose();
+      }
+    });
+  }
+
+  return { start, resize, setPointer, setScrollProgress, update, dispose };
 }

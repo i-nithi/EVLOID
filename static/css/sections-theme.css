@@ -1,0 +1,290 @@
+/* ==========================================================================
+   SERVICES & CONNECT — Colour-Only Monochrome + #FFC928 Accents
+   ========================================================================== */
+
+/* Shared Section Colour Tokens for #services & #contact */
+#services,
+#contact {
+  background-color: #050505;
+  color: #ffffff;
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+#services .section-header,
+#contact .section-header {
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+#services .eyebrow,
+#contact .eyebrow {
+  color: #dcdcdc;
+}
+
+#services .eyebrow::before,
+#contact .eyebrow::before {
+  background-color: #ffc928;
+}
+
+#services .section-title,
+#contact .section-title {
+  color: #ffffff;
+}
+
+#services .section-title em,
+#contact .section-title em {
+  color: #ffc928;
+}
+
+#services .section-index,
+#contact .section-index {
+  color: #888888;
+}
+
+#services :focus-visible,
+#contact :focus-visible {
+  outline-color: #ffc928;
+}
+
+/* --------------------------------------------------------------------------
+   SERVICES SECTION (#services) — Colours Only
+   -------------------------------------------------------------------------- */
+#services .service-card {
+  background-color: #000000;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+#services .service-card:hover {
+  border-color: rgba(255, 255, 255, 0.48);
+  box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.9), 0 0 24px rgba(255, 255, 255, 0.08);
+}
+
+#services .service-card--featured {
+  background-color: #08080a;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.36);
+  box-shadow: 0 0 28px rgba(255, 255, 255, 0.05);
+}
+
+#services .service-card--featured:hover {
+  border-color: rgba(255, 201, 40, 0.72);
+  box-shadow: 0 18px 42px -22px rgba(0, 0, 0, 0.95), 0 0 26px rgba(255, 255, 255, 0.09);
+}
+
+#services .service-card__code {
+  color: #888888;
+}
+
+#services .service-card--featured .service-card__code {
+  color: #ffc928;
+}
+
+#services .service-card__badge {
+  background-color: #ffc928;
+  color: #000000;
+}
+
+#services .service-card__title {
+  color: #ffffff;
+}
+
+#services .service-card__tagline {
+  color: #dcdcdc;
+}
+
+#services .service-card__price-wrap {
+  border-top-color: rgba(255, 255, 255, 0.14);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+#services .service-card__price-label {
+  color: #888888;
+}
+
+#services .service-card__price {
+  color: #ffffff;
+}
+
+#services .service-card__price-suffix {
+  color: #888888;
+}
+
+#services .service-card__features li {
+  color: #dcdcdc;
+}
+
+#services .service-card__features li::before {
+  color: #ffffff;
+}
+
+#services .service-card--featured .service-card__features li::before {
+  color: #ffc928;
+}
+
+#services .service-card__feature-detail {
+  color: #888888;
+}
+
+#services .btn--secondary {
+  background-color: #000000;
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+#services .btn--secondary .btn__arrow {
+  color: #ffc928;
+}
+
+#services .btn--secondary:hover {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+  box-shadow: 0 0 22px rgba(255, 255, 255, 0.22);
+}
+
+#services .btn--secondary:hover .btn__arrow {
+  color: #000000;
+}
+
+#services .btn--primary {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+#services .btn--primary:hover {
+  background-color: #ffffff;
+  border-color: #ffc928;
+  color: #000000;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.28), 0 0 12px rgba(255, 201, 40, 0.2);
+}
+
+#services .charges-note {
+  background-color: #000000;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+#services .charges-note__title {
+  color: #ffffff;
+}
+
+#services .charges-note__list li {
+  color: #dcdcdc;
+}
+
+#services .charges-note__list li::before {
+  color: #ffc928;
+}
+
+/* --------------------------------------------------------------------------
+   CONNECT SECTION (#contact) — Colours Only
+   -------------------------------------------------------------------------- */
+#contact .contact-copy {
+  color: #dcdcdc;
+}
+
+#contact .contact-channels {
+  border-top-color: rgba(255, 255, 255, 0.2);
+}
+
+#contact .contact-channel {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+#contact .contact-channel__label {
+  color: #888888;
+}
+
+#contact .contact-channel__value {
+  color: #ffffff;
+}
+
+#contact .contact-channel__action {
+  background-color: #000000;
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #dcdcdc;
+}
+
+#contact .contact-channel__action:hover {
+  background-color: #ffffff;
+  border-color: #ffc928;
+  color: #000000;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.2), 0 0 8px rgba(255, 201, 40, 0.16);
+}
+
+#contact .contact-form {
+  background-color: #000000;
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+#contact .form-field label {
+  color: #dcdcdc;
+}
+
+#contact .form-field input,
+#contact .form-field select,
+#contact .form-field textarea {
+  background-color: #050505;
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+}
+
+#contact .form-field input::placeholder,
+#contact .form-field textarea::placeholder {
+  color: #888888;
+}
+
+#contact .form-field select option {
+  background-color: #050505;
+  color: #ffffff;
+}
+
+#contact .form-field input:focus,
+#contact .form-field select:focus,
+#contact .form-field textarea:focus {
+  background-color: #000000;
+  border-color: #ffc928;
+  box-shadow: 0 0 0 1px rgba(255, 201, 40, 0.25);
+}
+
+#contact .form-field__error {
+  color: #ffc928;
+}
+
+#contact .form-field__count {
+  color: #888888;
+}
+
+#contact .form-footer .eyebrow {
+  color: #888888;
+}
+
+#contact .btn--primary {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
+}
+
+#contact .btn--primary .btn__arrow {
+  color: #000000;
+}
+
+#contact .btn--primary:hover {
+  background-color: #ffffff;
+  border-color: #ffc928;
+  color: #000000;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.28), 0 0 12px rgba(255, 201, 40, 0.22);
+}
+
+#contact .form-status--success {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-left-color: #ffc928;
+  color: #ffffff;
+}
+
+#contact .form-status--error {
+  background-color: rgba(255, 201, 40, 0.08);
+  border-left-color: #ffc928;
+  color: #dcdcdc;
+}
