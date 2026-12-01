@@ -113,10 +113,10 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
   pushLineSegment(targets, 1.36, .28, .02, 1.52, .26, .20, n(42), .78, 1);
   pushLineSegment(targets, 1.24, -.48, .04, 1.38, -.54, .32, n(38), .74, 1);
 
-  type Panel = {cx:number; cy:number; cz:number; w:number; h:number; satellite:number; share:number; kind:'editor'|'explorer'|'preview'|'terminal'};
+  type Panel = {cx:number; cy:number; cz:number; w:number; h:number; satellite:number; share:number; kind:'editor'|'database'|'preview'|'terminal'};
   const panels: Panel[] = [
     {cx:0,cy:0,cz:.015,w:2.72,h:1.72,satellite:0,share:.49,kind:'editor'},
-    {cx:-1.94,cy:-.10,cz:.275,w:.66,h:1.12,satellite:1,share:.22,kind:'explorer'},
+    {cx:-1.94,cy:-.10,cz:.275,w:.66,h:1.12,satellite:1,share:.22,kind:'database'},
     {cx:1.96,cy:.26,cz:.235,w:.88,h:.64,satellite:1,share:.16,kind:'preview'},
     {cx:1.72,cy:-.56,cz:.355,w:.68,h:.42,satellite:1,share:.13,kind:'terminal'},
   ];
@@ -133,8 +133,9 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
     const text = (str:string,x:number,y:number,color = light):void => {c.fillStyle=color;c.fillText(str,x,y);};
     const line = (x1:number,y1:number,x2:number,y2:number,color = light):void => {c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
     if (panel.kind === 'editor') {
-      text('PSEUDOCODE / app.tsx', 32, 34, light); text('main  •', 660, 34, gold);
+      text('CODE / PSEUDOCODE', 32, 34, light); text('main  •', 660, 34, gold);
       line(22,68,w-22,68); text('app.tsx  *', 35, 95, gold); text('TypeScript', 620, 95, blue);
+      line(22,112,w-22,112,'#8a8a8a');
       const rows: Array<[string,string,string]> = [
         ['01  ', 'import ', "{ createApp } from './core';"],
         ['02  ', 'import ', "{ build } from './studio';"],
@@ -149,11 +150,14 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
       ];
       rows.forEach(([num,keyword,rest], i) => { const y=132+i*31; text(num,35,y,'#8a8a8a'); text(keyword,85,y,blue); text(rest,85+c.measureText(keyword).width,y,i===4||i===5?green:light); });
       text('|', 289, 411, cursor); text('Ln 10   TypeScript', 510, h-25, '#8a8a8a');
-    } else if (panel.kind === 'explorer') {
-      c.font='29px monospace'; text('EXPLORER',34,42,gold); line(25,85,w-25,85);
-      const files=['v  PSEUDOCODE','  v  src','    v  components','      #  App.tsx','      #  Hero.tsx','    >  api','  >  assets','  #  config.ts','  #  package.json'];
-      files.forEach((file,i)=>text(file,32,135+i*65,i===3?gold:(i>1&&i<6?folder:light)));
-      line(35,136+3*65, 685,136+3*65, '#a07930');
+    } else if (panel.kind === 'database') {
+      c.font='31px monospace'; text('SQL / DATABASE',34,42,gold); line(25,85,w-25,85);
+      text('pseudocode_db',34,132,blue);
+      line(34,162,720,162,'#8a8a8a');
+      const query = ['SELECT', '  project, status', 'FROM projects', "WHERE active = true;", '', 'RESULTS', 'id   project    status', '01   website    live', '02   api        ready'];
+      query.forEach((row,i) => text(row,34,208+i*65,i===0||i===2||i===3?blue:i===5?gold:i>=7?green:light));
+      line(34,570,720,570,'#8a8a8a');
+      text('connected  •',34,860,preview);
     } else if (panel.kind === 'preview') {
       c.font='25px monospace'; text('LIVE PREVIEW',30,34,gold); line(20,65,w-20,65);
       text('localhost:3000',34,92,blue); line(28,115,w-28,115);
@@ -162,7 +166,7 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
       c.strokeStyle=gold;c.strokeRect(55,305,230,48);text('EXPLORE',80,329,gold);
       text('LIVE  •', 610, h-28, preview);
     } else {
-      c.font='28px monospace'; text('TERMINAL / BUILD',30,42,gold); line(20,75,w-20,75);
+      c.font='28px monospace'; text('GIT / DEPLOY',30,42,gold); line(20,75,w-20,75);
       text('> npm run build',34,120,light); text('  compiling...',34,165,log);
       text('> git push origin main',34,210,light); text('  deploy successful',34,255,green);
       text('> _',34,300,cursor);
@@ -244,7 +248,7 @@ export function createHeroScene(
 
   const lowerPower = mobileQuality || (navigator.hardwareConcurrency || 4) < 8;
   const particleCount = lowerPower ? 5400 : 10800;
-  const dustCount = lowerPower ? 180 : 340;
+  const dustCount = lowerPower ? 300 : 650;
   const globeRadius = 1.48;
 
   const websiteTargets = buildWebsiteTargets(particleCount);
@@ -533,8 +537,8 @@ export function createHeroScene(
         vec4 mv = modelViewMatrix * vec4(pos, 1.0);
         gl_Position = projectionMatrix * mv;
         float glitter = pow(0.5 + 0.5 * sin(uTime * (1.8 + aDustSeed.y * 2.4) + aDustSeed.x * 19.0), 2.5);
-        vDustAlpha = 0.12 + glitter * 0.45;
-        gl_PointSize = clamp((6.5 + glitter * 4.5) * uPixelRatio / max(1.0, -mv.z), 1.0, 8.0);
+        vDustAlpha = 0.18 + glitter * 0.48;
+        gl_PointSize = clamp((9.0 + glitter * 5.0 + step(0.92, aDustSeed.x) * 8.0) * uPixelRatio / max(1.0, -mv.z), 1.2, 9.0);
       }
     `,
     fragmentShader: /* glsl */ `
@@ -605,8 +609,9 @@ export function createHeroScene(
     const cameraDistance = aspect < 0.72 ? 6.9 : aspect < 1.05 ? 6.0 : 5.35;
     const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(21)) * cameraDistance;
     const heightScale = viewHeight * .70 / (1.72 * fitScale);
-    const widthScale = viewHeight * aspect * .94 / (4.67 * fitScale);
-    uniforms.uWorkspaceScale.value = Math.max(.5, Math.min(heightScale, widthScale, 1.55));
+    // Perspective, parallax and the depth of the side panels need margin.
+    const widthScale = viewHeight * aspect * .74 / (4.80 * fitScale);
+    uniforms.uWorkspaceScale.value = Math.max(.1, Math.min(heightScale, widthScale, 1.55));
   }
 
   function setPointer(x: number, y: number): void {
