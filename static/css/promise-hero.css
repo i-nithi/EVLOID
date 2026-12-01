@@ -111,8 +111,13 @@
 }
 
 .hero__center {
-  margin: auto 0;
-  padding-bottom: clamp(1rem, 3vh, 2.5rem);
+  position: absolute;
+  left: var(--gutter);
+  right: var(--gutter);
+  top: 50%;
+  transform: translateY(-25%);
+  margin: 0;
+  padding-bottom: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -192,7 +197,7 @@
 .hero__lower {
   width: 100%;
   max-width: none;
-  margin: 0;
+  margin: auto 0 0;
   display: flex;
   flex-direction: row;
   align-items: flex-end;

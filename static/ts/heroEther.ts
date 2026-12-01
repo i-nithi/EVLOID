@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { isEarthLand } from './earthLand';
 
 export interface HeroSceneController {
   start(): void;
@@ -8,76 +9,6 @@ export interface HeroSceneController {
   setScrollProgress(progress: number): void;
   update(delta: number): void;
   dispose(): void;
-}
-
-function fract(v: number): number {
-  return v - Math.floor(v);
-}
-
-function hash3(x: number, y: number, z: number): number {
-  return fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123);
-}
-
-function smoothValueNoise3(x: number, y: number, z: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const iz = Math.floor(z);
-  const fx = x - ix;
-  const fy = y - iy;
-  const fz = z - iz;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const uz = fz * fz * (3 - 2 * fz);
-
-  const n000 = hash3(ix, iy, iz);
-  const n100 = hash3(ix + 1, iy, iz);
-  const n010 = hash3(ix, iy + 1, iz);
-  const n110 = hash3(ix + 1, iy + 1, iz);
-  const n001 = hash3(ix, iy, iz + 1);
-  const n101 = hash3(ix + 1, iy, iz + 1);
-  const n011 = hash3(ix, iy + 1, iz + 1);
-  const n111 = hash3(ix + 1, iy + 1, iz + 1);
-
-  const nx00 = n000 + (n100 - n000) * ux;
-  const nx10 = n010 + (n110 - n010) * ux;
-  const nx01 = n001 + (n101 - n001) * ux;
-  const nx11 = n011 + (n111 - n011) * ux;
-  const nxy0 = nx00 + (nx10 - nx00) * uy;
-  const nxy1 = nx01 + (nx11 - nx01) * uy;
-  return nxy0 + (nxy1 - nxy0) * uz;
-}
-
-function fbm3(x: number, y: number, z: number): number {
-  let value = 0;
-  let amp = 0.52;
-  let freq = 1.0;
-  for (let i = 0; i < 4; i += 1) {
-    value += amp * (smoothValueNoise3(x * freq, y * freq, z * freq) * 2 - 1);
-    freq *= 2.05;
-    amp *= 0.5;
-  }
-  return value;
-}
-
-/**
- * Evaluates a crisp continental elevation field on the unit sphere so the
- * particle globe forms realistic landmass clusters and coastlines.
- */
-function continentElevation(nx: number, ny: number, nz: number): number {
-  const lon = Math.atan2(nz, nx);
-  const lat = Math.asin(THREE.MathUtils.clamp(ny, -1, 1));
-
-  // Broad tectonic lobes shaped to evoke major continental masses across hemispheres.
-  const americas = Math.exp(-Math.pow((lon + 1.45) / 0.55, 2) - Math.pow((lat - 0.12) / 0.68, 2));
-  const eurasia = Math.exp(-Math.pow((lon - 1.15) / 0.92, 2) - Math.pow((lat - 0.48) / 0.45, 2));
-  const africa = Math.exp(-Math.pow((lon - 0.38) / 0.42, 2) - Math.pow((lat + 0.02) / 0.52, 2));
-  const oceania = Math.exp(-Math.pow((lon - 2.25) / 0.34, 2) - Math.pow((lat + 0.44) / 0.24, 2));
-  const polar = Math.exp(-Math.pow((lat + 1.32) / 0.22, 2)) * 0.55;
-
-  const macro = Math.max(americas, eurasia, africa, oceania, polar);
-  const detail = fbm3(nx * 2.6 + 1.4, ny * 2.6 - 0.8, nz * 2.6 + 2.1);
-  const coastline = fbm3(nx * 6.2 - 3.1, ny * 6.2 + 1.7, nz * 6.2 - 0.4) * 0.26;
-  return macro * 0.82 + detail * 0.44 + coastline;
 }
 
 interface LayoutTarget {
@@ -340,11 +271,16 @@ function buildOrbitalRings(radius: number): THREE.Group {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const mat = new THREE.LineBasicMaterial({
-      color: 0xd8dde6,
-      transparent: true,
-      opacity: spec.opacity,
-      depthWrite: false,
+    geo.setAttribute('aOrbit', new THREE.Float32BufferAttribute(Array.from({length: spec.segments}, (_, i) => i / spec.segments), 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: {uOpacity: {value: spec.opacity}, uTime: {value: 0}},
+      vertexShader: `attribute float aOrbit; varying float vOrbit; void main() { vOrbit = aOrbit; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float uOpacity, uTime; varying float vOrbit; void main() {
+        float distanceAlong = abs(fract(vOrbit - uTime * 0.025 + 0.5) - 0.5);
+        float trail = exp(-distanceAlong * 24.0) * 0.55;
+        gl_FragColor = vec4(vec3(0.82, 0.88, 0.98), uOpacity * (0.72 + trail));
+      }`,
     });
     const loop = new THREE.LineLoop(geo, mat);
     loop.rotation.set(spec.tiltX, 0, spec.tiltZ);
@@ -426,16 +362,16 @@ export function createHeroScene(
     const y = 1 - 2 * ((placed + 0.5) / particleCount);
     const r = Math.sqrt(Math.max(0, 1 - y * y));
     let nx = 0, nz = 0, isLand = false, isCoast = false;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
+    const lat = Math.asin(y) * 180 / Math.PI;
+    for (let attempt = 0; attempt < 6; attempt += 1) {
       const phi = goldenAngle * placed + attempt * 2.399963;
       nx = Math.cos(phi) * r;
       nz = Math.sin(phi) * r;
-      const elev = continentElevation(nx, y, nz);
-      isLand = elev > 0.16;
-      isCoast = Math.abs(elev - 0.16) < 0.055;
-      const isGraticule = Math.abs(Math.sin(Math.atan2(nz, nx) * 6)) < 0.045 || Math.abs(Math.sin(Math.asin(y) * 6)) < 0.045;
-      const keepChance = isCoast ? 0.96 : isLand ? 0.72 : isGraticule ? 0.18 : 0.045;
-      if (Math.random() < keepChance) break;
+      const lon = Math.atan2(nz, nx) * 180 / Math.PI;
+      isLand = isEarthLand(lon, lat);
+      isCoast = isEarthLand(lon + 1, lat) !== isLand || isEarthLand(lon - 1, lat) !== isLand ||
+        isEarthLand(lon, lat + 1) !== isLand || isEarthLand(lon, lat - 1) !== isLand;
+      if (Math.random() < (isCoast ? 0.98 : isLand ? 0.65 : 0.10)) break;
     }
 
     const radiusJitter = globeRadius * (isCoast ? 1.004 : 0.992 + Math.random() * 0.016);
@@ -471,7 +407,7 @@ export function createHeroScene(
     uMorph: { value: 0 },
     uSwirl: { value: 0 },
     uSatellites: { value: 0 },
-    uGlobeAngle: { value: 0 },
+    uGlobeAngle: { value: -1.0 },
     uWebTilt: { value: new THREE.Vector2(0, 0) },
   };
 
@@ -590,6 +526,35 @@ export function createHeroScene(
 
   const particles = new THREE.Points(particleGeometry, particleMaterial);
   root.add(particles);
+
+  // One marker, fixed to Coimbatore's geographic latitude and longitude.
+  const markerGeometry = new THREE.BufferGeometry();
+  const lat = THREE.MathUtils.degToRad(11.0168), lon = THREE.MathUtils.degToRad(76.9558);
+  markerGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    Math.cos(lat) * Math.cos(lon) * globeRadius * 1.012,
+    Math.sin(lat) * globeRadius * 1.012,
+    Math.cos(lat) * Math.sin(lon) * globeRadius * 1.012,
+  ], 3));
+  const markerMaterial = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms,
+    vertexShader: `uniform float uTime, uGlobeAngle, uPixelRatio, uMorph; varying float vVisible;
+      mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+      void main() { vec3 p = position; p.xz = rot2(uGlobeAngle) * p.xz; p.yz = rot2(0.24) * p.yz;
+        vVisible = smoothstep(-0.04, 0.2, p.z) * (1.0 - smoothstep(0.0, 0.3, uMorph));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = clamp(105.0 * uPixelRatio / max(1.0, -mv.z), 12.0, 40.0); }`,
+    fragmentShader: `uniform float uTime; varying float vVisible; void main() {
+      float d = length(gl_PointCoord - vec2(0.5)); if (d > 0.5) discard;
+      float pulse = 0.8 + 0.2 * sin(uTime * 2.2);
+      float core = 1.0 - smoothstep(0.055, 0.11, d);
+      float glow = exp(-d * 13.0) * 0.7;
+      float wave = fract(uTime * 0.28); float ripple = exp(-pow((d - wave * 0.45) * 55.0, 2.0)) * (1.0 - wave) * 0.5;
+      gl_FragColor = vec4(1.0, 0.08, 0.06, (core * pulse + glow + ripple) * vVisible);
+    }`,
+  });
+  const marker = new THREE.Points(markerGeometry, markerMaterial);
+  root.add(marker);
 
   // Ambient glittering orbital dust
   const dustPositions = new Float32Array(dustCount * 3);
@@ -747,7 +712,7 @@ export function createHeroScene(
     uniforms.uMorph.value = animState.morph;
     uniforms.uSwirl.value = animState.swirl;
     uniforms.uSatellites.value = animState.satellites;
-    uniforms.uGlobeAngle.value = elapsed * 0.22 + smoothPointerX * 0.18;
+    uniforms.uGlobeAngle.value = -1.0 + elapsed * 0.10 + smoothPointerX * 0.18;
 
     const webSwayX = Math.sin(elapsed * 0.45) * 0.18 * animState.morph + smoothPointerX * 0.16;
     const webSwayY = Math.cos(elapsed * 0.35) * 0.07 * animState.morph - smoothPointerY * 0.12;
@@ -766,8 +731,9 @@ export function createHeroScene(
     orbitalRings.children.forEach((child, index) => {
       const line = child as THREE.LineLoop;
       line.rotation.y = elapsed * (0.12 + index * 0.06) * (index % 2 === 0 ? 1 : -1);
-      const mat = line.material as THREE.LineBasicMaterial;
-      mat.opacity = (line.userData.baseOpacity as number) * animState.rings;
+      const mat = line.material as THREE.ShaderMaterial;
+      mat.uniforms.uOpacity.value = (line.userData.baseOpacity as number) * animState.rings;
+      mat.uniforms.uTime.value = elapsed;
       const nodes = line.children[0] as THREE.Points | undefined;
       if (nodes) {
         const nodeMat = nodes.material as THREE.ShaderMaterial;
@@ -787,6 +753,8 @@ export function createHeroScene(
     timeline?.kill();
     timeline = null;
     scene.remove(root);
+    markerGeometry.dispose();
+    markerMaterial.dispose();
     particleGeometry.dispose();
     particleMaterial.dispose();
     dustGeo.dispose();
