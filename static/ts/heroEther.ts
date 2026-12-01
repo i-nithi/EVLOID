@@ -449,15 +449,15 @@ export function createHeroScene(
         float halo = smoothstep(0.5, 0.05, d) * mix(0.50, 0.20, vUiContent);
         float intensity = (core + halo) * vAlpha;
 
-        vec3 pureWhite = vec3(1.0, 1.0, 1.0);
-        vec3 coolSilver = vec3(0.76, 0.79, 0.84);
+        vec3 pureWhite = vec3(0.949, 0.957, 0.945);
+        vec3 coolSilver = vec3(0.76, 0.78, 0.76);
         vec3 accentGold = vec3(1.0, 0.788, 0.157);
         vec3 color = mix(coolSilver, pureWhite, clamp(core * 0.85 + vSilver * 0.25, 0.0, 1.0));
         color = mix(color, accentGold, vGold * (1.0 - core * 0.35));
         vec3 syntaxColor = color;
-        if (vUiStyle > .5 && vUiStyle < 1.5) syntaxColor = vec3(.55,.74,1.0);
+        if (vUiStyle > .5 && vUiStyle < 1.5) syntaxColor = vec3(.82,.85,.82);
         else if (vUiStyle > 1.5 && vUiStyle < 2.5) syntaxColor = vec3(1.0,.80,.35);
-        else if (vUiStyle > 2.5 && vUiStyle < 3.5) syntaxColor = vec3(.68,.90,.75);
+        else if (vUiStyle > 2.5 && vUiStyle < 3.5) syntaxColor = vec3(.84,.87,.84);
         color = mix(color, syntaxColor, uMorph * .65);
 
         gl_FragColor = vec4(color, clamp(intensity, 0.0, 1.0));
@@ -498,73 +498,52 @@ export function createHeroScene(
   const marker = new THREE.Points(markerGeometry, markerMaterial);
   root.add(marker);
 
-  // Ambient glittering orbital dust
+  // A separate screen-space layer keeps ambient stars evenly distributed at
+  // every viewport size, independently of the globe and workspace transforms.
   const dustPositions = new Float32Array(dustCount * 3);
   const dustSeeds = new Float32Array(dustCount * 2);
+  const columns = Math.ceil(Math.sqrt(dustCount * 1.7));
+  const rows = Math.ceil(dustCount / columns);
   for (let i = 0; i < dustCount; i += 1) {
-    const r = 1.65 + Math.random() * 2.1;
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.acos(2 * Math.random() - 1);
-    dustPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta) * 1.35;
-    dustPositions[i * 3 + 1] = r * Math.cos(phi) * 0.88;
-    dustPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) * 0.9;
+    const column = i % columns, row = Math.floor(i / columns);
+    dustPositions[i * 3] = (column + Math.random()) / columns;
+    dustPositions[i * 3 + 1] = (row + Math.random()) / rows;
     dustSeeds[i * 2] = Math.random();
     dustSeeds[i * 2 + 1] = Math.random();
   }
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
   dustGeo.setAttribute('aDustSeed', new THREE.BufferAttribute(dustSeeds, 2));
-
   const dustMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uTime: uniforms.uTime,
-      uPixelRatio: uniforms.uPixelRatio,
-    },
-    vertexShader: /* glsl */ `
-      attribute vec2 aDustSeed;
-      uniform float uTime;
-      uniform float uPixelRatio;
-      varying float vDustAlpha;
-
+    transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+    uniforms: {uTime: uniforms.uTime, uPixelRatio: uniforms.uPixelRatio},
+    vertexShader: `attribute vec2 aDustSeed; uniform float uTime, uPixelRatio; varying float vDustAlpha;
       void main() {
-        vec3 pos = position;
-        float phase = uTime * 0.28 + aDustSeed.x * 6.2831;
-        pos.x += sin(phase) * 0.09;
-        pos.y += cos(phase * 0.77 + aDustSeed.y * 4.0) * 0.08;
-        vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-        gl_Position = projectionMatrix * mv;
-        float glitter = pow(0.5 + 0.5 * sin(uTime * (1.8 + aDustSeed.y * 2.4) + aDustSeed.x * 19.0), 2.5);
-        vDustAlpha = 0.18 + glitter * 0.48;
-        gl_PointSize = clamp((9.0 + glitter * 5.0 + step(0.92, aDustSeed.x) * 8.0) * uPixelRatio / max(1.0, -mv.z), 1.2, 9.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      precision highp float;
-      varying float vDustAlpha;
-      void main() {
-        float d = length(gl_PointCoord - vec2(0.5));
-        if (d > 0.5) discard;
-        float glow = exp(-d * d * 16.0) * vDustAlpha;
-        gl_FragColor = vec4(0.92, 0.94, 0.98, glow);
-      }
-    `,
+        float phase = uTime * .15 + aDustSeed.x * 6.2831;
+        vec2 p = position.xy + vec2(sin(phase), cos(phase * .8 + aDustSeed.y * 4.0)) * (.002 + .004 * aDustSeed.y);
+        p = fract(p); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+        float twinkle = .5 + .5 * sin(uTime * (.65 + aDustSeed.y) + aDustSeed.x * 19.0);
+        vDustAlpha = (.20 + .36 * pow(twinkle, 3.0)) * (.55 + .45 * aDustSeed.y);
+        gl_PointSize = (1.1 + 1.5 * aDustSeed.y + step(.94, aDustSeed.x) * 2.0) * uPixelRatio;
+      }`,
+    fragmentShader: `precision highp float; varying float vDustAlpha;
+      void main() { float d = length(gl_PointCoord - vec2(.5)); if (d > .5) discard;
+        float glow = exp(-d * d * 12.0) * vDustAlpha;
+        gl_FragColor = vec4(.949, .957, .945, glow); }`,
   });
   const dust = new THREE.Points(dustGeo, dustMat);
-  root.add(dust);
+  dust.frustumCulled = false; dust.renderOrder = -10; scene.add(dust);
 
   // Subtle architectural wireframe overlays for browser windows & connectivity lines
   const { geometry: mainWireGeo, satelliteGeometry: satWireGeo } = buildWireframeLines();
   const mainWireMat = new THREE.LineBasicMaterial({
-    color: 0xe5e8ee,
+    color: 0xf2f4f1,
     transparent: true,
     opacity: 0,
     depthWrite: false,
   });
   const satWireMat = new THREE.LineBasicMaterial({
-    color: 0xc2c8d4,
+    color: 0xf2f4f1,
     transparent: true,
     opacity: 0,
     depthWrite: false,
@@ -671,6 +650,7 @@ export function createHeroScene(
 
   function dispose(): void {
     scene.remove(root);
+    scene.remove(dust);
     markerGeometry.dispose();
     markerMaterial.dispose();
     particleGeometry.dispose();
