@@ -5,6 +5,7 @@
 import gsap from "gsap";
 import { submitInquiry } from "./contactSubmission";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { SplitText } from "gsap/SplitText";
 import { initPromiseHero, type PromiseHeroController } from "./promiseHero";
 import { initRoyalGambit } from "./royalGambit";
 import { initDsaArchitecture } from "./dsaArchitecture";
@@ -13,7 +14,7 @@ import { initMorena } from "./morena";
 import { initTeamSection } from "./teamSection";
 import { initNearViewport, isMobilePerformanceTarget } from "./mobilePerformance";
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 interface ContactPayload {
   name: string;
@@ -36,6 +37,35 @@ const prefersReducedMotion = (): boolean =>
 
 let heroSculptureController: PromiseHeroController | null = null;
 
+/** Reveal the actual wrapped lines, updating the split when fonts or width change. */
+function initHeroCopyReveal(copy: HTMLElement): void {
+  let started = false;
+  let split: SplitText;
+  split = SplitText.create(copy, {
+    type: 'lines',
+    mask: 'lines',
+    autoSplit: true,
+    onSplit(instance) {
+      instance.lines.forEach((line) => { if (line.parentElement) line.parentElement.style.overflow = 'hidden'; });
+      if (started) {
+        gsap.set(instance.lines, { clearProps: 'transform,opacity' });
+      } else {
+        gsap.set(instance.lines, { yPercent: 100, opacity: 0 });
+      }
+    },
+  });
+  const reveal = (): void => {
+    if (started) return;
+    started = true;
+    gsap.to(split.lines, { yPercent: 0, opacity: 1, duration: .8, stagger: .135, ease: 'power3.out', clearProps: 'transform,opacity' });
+  };
+  if (!('IntersectionObserver' in window)) { reveal(); return; }
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) { observer.disconnect(); reveal(); }
+  }, { threshold: .1 });
+  observer.observe(copy);
+}
+
 /**
  * Coordinates the optional first-visit intro video handoff, WebGL sculpture
  * materialization, staggered masked headline reveal, and scroll exit.
@@ -56,6 +86,7 @@ function initHeroAndIntroExperience(): void {
   const stage=hero.querySelector<HTMLElement>('.hero__stage');
   const headlineLines=Array.from(hero.querySelectorAll<HTMLElement>('.hero__headline-line'));
   const lower=hero.querySelector<HTMLElement>('.hero__lower');
+  const heroCopy=hero.querySelector<HTMLElement>('.hero__copy');
   if(!reduced){
     gsap.set([brand,lower],{opacity:0,y:14});
     if(headlineLines.length)gsap.set(headlineLines,{yPercent:110});
@@ -72,6 +103,7 @@ function initHeroAndIntroExperience(): void {
     if(brand)tl.to(brand,{opacity:1,y:0,duration:.7},.08);
     if(masthead)tl.to(masthead,{opacity:1,y:0,duration:.6,clearProps:'transform'},.15);
     if(headlineLines.length)tl.to(headlineLines,{yPercent:0,duration:.82,stagger:.12},.22);
+    if(heroCopy)tl.call(()=>initHeroCopyReveal(heroCopy),[],.48);
     if(lower)tl.to(lower,{opacity:1,y:0,duration:.75},.48);
   };
   let finished=false,timer=0;

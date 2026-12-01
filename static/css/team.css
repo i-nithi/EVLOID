@@ -566,6 +566,7 @@
   .team-carousel.is-pinned-carousel { overflow: hidden; }
   .is-pinned-carousel .team-grid {
     display: flex;
+    align-items: flex-start;
     width: max-content;
     gap: 0;
     will-change: transform;
@@ -581,14 +582,18 @@
     height: clamp(10rem, 32svh, 20rem);
     aspect-ratio: auto;
   }
-  /* Show the complete portrait in the wide mobile frame without cropping faces. */
+  /* Fill the shared frame while keeping each face within its crop. */
   .is-pinned-carousel .team-card__photo {
-    object-fit: contain;
-    object-position: center;
-    background: #080808;
+    object-fit: cover;
   }
+  .is-pinned-carousel .team-card__photo--nithyashri { object-position: center 45%; }
+  .is-pinned-carousel .team-card__photo--jeevan { object-position: center 38%; }
+  .is-pinned-carousel .team-card__photo--noorul { object-position: center 10%; }
+  .is-pinned-carousel .team-card__photo--margareethammal { object-position: center 5%; }
   .is-pinned-carousel .team-card:hover .team-card__photo { transform: none; }
   .is-pinned-carousel .team-card__body {
+    flex: 0 1 auto;
+    grid-template-rows: auto auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
