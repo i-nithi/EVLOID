@@ -599,7 +599,11 @@ export function createHeroScene(
     const viewHeight = 2 * Math.tan(THREE.MathUtils.degToRad(21)) * cameraDistance;
     // Move the globe above the name on mobile while keeping its top in view.
     const globeShift = Math.max(0, Math.min(viewHeight * .26, viewHeight * .46 - globeRadius * fitScale));
-    uniforms.uGlobeYOffset.value = width <= 760 ? globeShift / fitScale : 0;
+    // A small screen-space drop keeps the globe clear of the fixed navbar.
+    const globeDrop = Math.min(45, Math.max(35, height * .05));
+    uniforms.uGlobeYOffset.value = width <= 760
+      ? Math.max(0, globeShift - viewHeight * globeDrop / Math.max(1, height)) / fitScale
+      : 0;
     const heightScale = viewHeight * .70 / (1.72 * fitScale);
     // Perspective, parallax and the depth of the side panels need margin.
     const widthScale = viewHeight * aspect * .74 / (4.80 * fitScale);

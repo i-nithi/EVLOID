@@ -52,7 +52,7 @@ export function initTeamSection(): void {
       });
     }
 
-    if (cards.length) {
+    if (cards.length && !matchMedia('(max-width: 760px)').matches) {
       gsap.from(cards, {
         opacity: 0,
         y: 28,
@@ -68,6 +68,36 @@ export function initTeamSection(): void {
         },
       });
     }
+  }
+
+  // On mobile, vertical scrolling drives a pinned, full-width card track.
+  // Reduced-motion and no-JavaScript visitors retain the vertical card flow.
+  const carousel = section.querySelector<HTMLElement>('.team-carousel');
+  const track = carousel?.querySelector<HTMLElement>('.team-grid');
+  const members = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
+  if (carousel && track && members.length > 1) {
+    gsap.matchMedia().add('(max-width: 760px) and (prefers-reduced-motion: no-preference)', () => {
+      carousel.classList.add('is-pinned-carousel');
+      const tween = gsap.to(track, {
+        x: () => -(track.scrollWidth - carousel.clientWidth),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: carousel,
+          start: 'top 80px',
+          end: () => `+=${window.innerHeight * (members.length - 1)}`,
+          pin: true,
+          scrub: true,
+          snap: { snapTo: 1 / (members.length - 1), delay: .12, duration: { min: .15, max: .35 }, ease: 'power1.inOut' },
+          invalidateOnRefresh: true,
+        },
+      });
+      return () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+        gsap.set(track, {clearProps: 'transform'});
+        carousel.classList.remove('is-pinned-carousel');
+      };
+    });
   }
 
   // Subtle Particle-Wave Background

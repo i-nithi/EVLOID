@@ -73,3 +73,24 @@ body.has-spatial-work, .proof-stage, .proof-panel, .proof-exhibition,
 
 /* Landing tagline accent. */
 #hero .hero__headline { color: #ffc928; }
+
+/* Comfortable, consistent Services spacing on small screens. */
+@media (max-width: 640px) {
+  #services > .container { padding-inline: clamp(1.125rem, 5vw, 1.5rem); }
+  #services .section-header { gap: 1rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; }
+  #services .section-title { line-height: 1.12; overflow-wrap: normal; }
+  #services .services-grid { gap: .875rem; }
+  #services .service-card--collapsible { padding: 1.15rem 1.25rem; }
+  #services .service-card--collapsible .service-card__title { margin-top: .65rem; line-height: 1.25; }
+  #services .service-card--collapsible .service-card__price-wrap {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .25rem .65rem;
+    margin-top: .65rem;
+  }
+  #services .service-card--collapsible .service-card__price { margin: 0; line-height: 1.15; }
+  #services .service-card__feature-detail { white-space: normal; }
+  #services .charges-note { margin-top: 1.5rem; padding: 1.25rem; }
+  #services .charges-note__list { gap: .65rem; }
+}

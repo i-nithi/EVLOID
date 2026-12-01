@@ -576,37 +576,44 @@
   }
 }
 
-/* The lead stays above a swipeable row of contributors on mobile. */
+/* Mobile: the founder remains in normal flow; each contributor fills the viewport. */
 @media (max-width: 760px) {
-  .team-grid {
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 84%);
-    grid-auto-rows: 1fr;
-    gap: 1rem;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 0;
-    padding-bottom: .8rem;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255,201,40,.65) rgba(242,244,241,.12);
+  .team-carousel {
+    position: relative;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
   }
 
-  .team-grid > .team-card { scroll-snap-align: start; }
-  .team-grid:focus-visible { outline: 2px solid #ffc928; outline-offset: 4px; }
+  /* A vertical, fully accessible fallback remains available without animation. */
+  .team-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .team-grid > .team-card { width: 100%; min-width: 0; }
+  .team-card__media { aspect-ratio: 4 / 3.6; }
+  .team-lead__media { aspect-ratio: 4 / 3.8; }
+  .team-lead__depth { display: none; }
 
-  .team-card__media {
-    aspect-ratio: 4 / 3.6;
+  /* Added only while the mobile ScrollTrigger is active. */
+  .team-carousel.is-pinned-carousel { overflow: hidden; }
+  .is-pinned-carousel .team-grid {
+    display: flex;
+    width: max-content;
+    gap: 0;
+    will-change: transform;
   }
-
-  .team-lead__media {
-    aspect-ratio: 4 / 3.8;
+  .is-pinned-carousel .team-card {
+    flex: 0 0 100vw;
+    width: 100vw;
+    max-height: calc(100svh - 5rem);
+    overflow: hidden;
   }
-
-  .team-lead__depth {
-    display: none;
+  .is-pinned-carousel .team-card__media {
+    flex: 0 0 clamp(10rem, 32svh, 20rem);
+    height: clamp(10rem, 32svh, 20rem);
+    aspect-ratio: auto;
+  }
+  .is-pinned-carousel .team-card__body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
