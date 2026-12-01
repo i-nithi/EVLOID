@@ -328,6 +328,35 @@ function initSkillsWorkbench(): void {
 }
 
 function initServicesAndContactForm(): void {
+  const contact = document.getElementById('contact');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (contact && !reducedMotion) {
+    const revealItems = Array.from(contact.querySelectorAll<HTMLElement>('[data-contact-reveal]'));
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const item = entry.target as HTMLElement;
+          window.setTimeout(() => item.classList.remove('contact-will-reveal'), (revealItems.indexOf(item) % 3) * 90);
+          observer.unobserve(item);
+        });
+      }, { threshold: .12 });
+      revealItems.forEach((item) => { item.classList.add('contact-will-reveal'); observer.observe(item); });
+    }
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      contact.addEventListener('pointermove', (event) => {
+        const rect = contact.getBoundingClientRect();
+        contact.style.setProperty('--contact-x', `${(event.clientX - rect.left) / rect.width * 100}%`);
+        contact.style.setProperty('--contact-y', `${(event.clientY - rect.top) / rect.height * 100}%`);
+      }, { passive: true });
+      const button = document.getElementById('contact-submit');
+      button?.addEventListener('pointermove', (event) => {
+        const rect = button.getBoundingClientRect();
+        button.style.transform = `translate(${(event.clientX - rect.left - rect.width / 2) * .07}px, ${(event.clientY - rect.top - rect.height / 2) * .12}px)`;
+      });
+      button?.addEventListener('pointerleave', () => { button.style.transform = ''; });
+    }
+  }
   const serviceMobile = window.matchMedia("(max-width: 640px)");
   const serviceToggles = Array.from(document.querySelectorAll<HTMLButtonElement>(".service-card__toggle"));
   const setServiceExpanded = (toggle: HTMLButtonElement, expanded: boolean): void => {
@@ -355,7 +384,7 @@ function initServicesAndContactForm(): void {
   const form = document.getElementById("contact-form") as HTMLFormElement | null;
   const nameInput = document.getElementById("contact-name") as HTMLInputElement | null;
   const emailInput = document.getElementById("contact-email") as HTMLInputElement | null;
-  const typeSelect = document.getElementById("contact-type") as HTMLSelectElement | null;
+  const serviceOptions = Array.from(document.querySelectorAll<HTMLInputElement>('#contact-form input[name="project_type"]'));
   const descInput = document.getElementById("contact-description") as HTMLTextAreaElement | null;
   const descCount = document.getElementById("description-count");
   const submitBtn = document.getElementById("contact-submit") as HTMLButtonElement | null;
@@ -366,9 +395,8 @@ function initServicesAndContactForm(): void {
   for (const trigger of serviceTriggers) {
     trigger.addEventListener("click", () => {
       const serviceTitle = trigger.dataset.selectService;
-      if (serviceTitle && typeSelect) {
-        typeSelect.value = serviceTitle;
-      }
+      const option = serviceOptions.find((input) => input.value === serviceTitle);
+      if (option) option.checked = true;
       if (nameInput) {
         window.setTimeout(() => nameInput.focus(), 350);
       }
@@ -394,7 +422,7 @@ function initServicesAndContactForm(): void {
     });
   }
 
-  if (!form || !nameInput || !emailInput || !typeSelect || !descInput || !submitBtn || !statusBanner) {
+  if (!form || !nameInput || !emailInput || !serviceOptions.length || !descInput || !submitBtn || !statusBanner) {
     return;
   }
 
@@ -459,7 +487,7 @@ function initServicesAndContactForm(): void {
     const payload: ContactPayload = {
       name: nameInput.value.trim(),
       email: emailInput.value.trim(),
-      project_type: typeSelect.value.trim(),
+      project_type: serviceOptions.find((input) => input.checked)?.value.trim() || '',
       description: descInput.value.trim(),
     };
 

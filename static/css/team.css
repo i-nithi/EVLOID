@@ -44,21 +44,8 @@
   text-align: center;
 }
 
-.team-label {
-  display: inline-block;
-  font-family: "JetBrains Mono", var(--font-mono), monospace;
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  color: #ffc928;
-  padding: 0.4rem 0.95rem;
-  border: 1px solid rgba(255, 201, 40, 0.32);
-  border-radius: 999px;
-  background: rgba(255, 201, 40, 0.04);
-}
-
 .team-title {
-  margin-top: 1.25rem;
+  margin-top: 0;
   font-family: "Space Grotesk", "Inter Tight", var(--font-display), sans-serif;
   font-size: clamp(2.35rem, 1.55rem + 2.8vw, 4.1rem);
   font-weight: 700;
@@ -155,6 +142,24 @@
   pointer-events: none;
 }
 
+.team-lead__crown {
+  position: absolute;
+  z-index: 2;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 201, 40, 0.48);
+  border-radius: 50%;
+  color: #ffc928;
+  background: rgba(5, 5, 5, 0.72);
+  box-shadow: 0 0 18px rgba(255, 201, 40, 0.2);
+  pointer-events: none;
+}
+
 .team-lead__photo {
   width: 100%;
   height: 100%;
@@ -200,32 +205,8 @@
   min-width: 0;
 }
 
-.team-lead__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-family: "JetBrains Mono", var(--font-mono), monospace;
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  color: #e5e5e5;
-}
-
-.team-lead__crown {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid rgba(255, 201, 40, 0.48);
-  border-radius: 50%;
-  color: #ffc928;
-  background: rgba(255, 201, 40, 0.08);
-  box-shadow: 0 0 18px rgba(255, 201, 40, 0.2);
-}
-
 .team-lead__name {
-  margin-top: 1.15rem;
+  margin-top: 0;
   font-family: "Space Grotesk", "Inter Tight", var(--font-display), sans-serif;
   font-size: clamp(2rem, 1.35rem + 2.25vw, 3.35rem);
   font-weight: 700;
@@ -470,7 +451,7 @@
 .team-card__body {
   padding: clamp(1rem, 2vw, 1.5rem) clamp(1.35rem, 2.3vw, 1.8rem) clamp(1.35rem, 2.3vw, 1.8rem);
   display: grid;
-  grid-template-rows: minmax(2.4rem, auto) 1fr auto;
+  grid-template-rows: minmax(2.4rem, auto) auto;
   align-content: start;
   flex: 1 1 auto;
   min-width: 0;
@@ -538,18 +519,6 @@
   flex: 1 1 auto;
 }
 
-.team-card__decor {
-  margin-top: 1.25rem;
-  padding-top: 0.85rem;
-  min-height: 3.6em;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: "JetBrains Mono", var(--font-mono), monospace;
-  font-size: 0.64rem;
-  letter-spacing: 0.12em;
-  color: rgba(189, 189, 189, 0.45);
-  overflow-wrap: anywhere;
-}
-
 @media (max-width: 1100px) {
   .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -578,6 +547,8 @@
 
 /* Mobile: the founder remains in normal flow; each contributor fills the viewport. */
 @media (max-width: 760px) {
+  /* Leave a modest handoff after the pinned cards instead of a second large spacer. */
+  .team-section { padding-bottom: 1.5rem; }
   .team-carousel {
     position: relative;
     width: 100vw;
