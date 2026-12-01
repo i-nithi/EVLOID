@@ -33,7 +33,7 @@ export function initPromiseHero(
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
-  camera.position.set(0, 0.02, 5.4);
+  camera.position.set(0, 0, 5.4);
   camera.lookAt(0, 0, 0);
 
   const heroScene = createHeroScene(scene, reduced, mobileQuality);

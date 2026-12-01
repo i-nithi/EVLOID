@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import gsap from 'gsap';
 import { isEarthLand } from './earthLand';
 
 export interface HeroSceneController {
@@ -400,7 +399,7 @@ export function createHeroScene(
     uMorph: { value: 0 },
     uSwirl: { value: 0 },
     uSatellites: { value: 0 },
-    uGlobeAngle: { value: -1.0 },
+    uGlobeAngle: { value: -Math.PI / 4 },
     uWebTilt: { value: new THREE.Vector2(0, 0) },
   };
 
@@ -437,10 +436,9 @@ export function createHeroScene(
         float localMorph = smoothstep(stagger * 0.22, 0.78 + stagger * 0.22, uMorph);
         float arc = sin(localMorph * 3.14159265);
 
-        // Rotate globe smoothly around Y with slight axial tilt.
+        // Rotate only around the geographic north-south axis.
         vec3 globePos = position;
         globePos.xz = rot2(uGlobeAngle) * globePos.xz;
-        globePos.yz = rot2(0.24) * globePos.yz;
 
         // Ambient floating micro-drift on particles.
         float floatPhase = uTime * (0.45 + aSeed.y * 0.55) + aSeed.z * 6.2831;
@@ -475,7 +473,7 @@ export function createHeroScene(
 
         // Depth-aware lighting & Phase 3 satellite fade.
         // Test the surface normal against the actual camera direction, including
-        // pointer tilt and perspective, so rear land never shows through oceans.
+        // perspective, so rear land never shows through oceans.
         vec3 viewNormal = normalize(normalMatrix * globePos);
         float facing = dot(viewNormal, normalize(-mvPosition.xyz));
         float front = smoothstep(0.0, 0.035, facing);
@@ -538,7 +536,7 @@ export function createHeroScene(
     uniforms,
     vertexShader: `uniform float uTime, uGlobeAngle, uPixelRatio, uMorph; varying float vVisible;
       mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
-      void main() { vec3 p = position; p.xz = rot2(uGlobeAngle) * p.xz; p.yz = rot2(0.24) * p.yz;
+      void main() { vec3 p = position; p.xz = rot2(uGlobeAngle) * p.xz;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float facing = dot(normalize(normalMatrix * p), normalize(-mv.xyz));
         vVisible = smoothstep(0.0, 0.12, facing) * (1.0 - smoothstep(0.0, 0.3, uMorph)); gl_Position = projectionMatrix * mv;
@@ -650,38 +648,16 @@ export function createHeroScene(
   let smoothPointerY = 0;
   let scrollProgress = 0;
   let elapsed = 0;
-  let timeline: gsap.core.Timeline | null = null;
+  let cycleElapsed = 0;
+  let cycleStarted = false;
 
-  function buildTimeline(): void {
-    if (reduced || timeline) return;
-
-    timeline = gsap.timeline({ repeat: -1 });
-
-    // PHASE 1: Luminous Earth globe rotates with orbital rings (0s -> 4.4s)
-    timeline.to(animState, { duration: 4.4, morph: 0 }, 0);
-
-    // PHASE 2: Disintegration into swirling particles -> browser materialization (4.4s -> 9.2s)
-    timeline.to(animState, { rings: 0, duration: 1.5, ease: 'power2.inOut' }, 4.4);
-    timeline.to(animState, { morph: 1, duration: 4.5, ease: 'power2.inOut' }, 4.4);
-    timeline.to(animState, { swirl: 1.0, duration: 2.25, ease: 'sine.out' }, 4.4);
-    timeline.to(animState, { swirl: 0, duration: 2.25, ease: 'sine.in' }, 6.65);
-    timeline.to(animState, { wireframe: 1, duration: 1.8, ease: 'power2.out' }, 7.3);
-
-    // PHASE 3: Floating website interface + satellite UI modules + connectivity (9.2s -> 15.2s)
-    timeline.to(animState, { satellites: 1, duration: 1.6, ease: 'power3.out' }, 9.1);
-
-    // PHASE 4: Seamless disintegration back into the Earth globe (15.2s -> 20.0s)
-    timeline.to(animState, { satellites: 0, duration: 1.15, ease: 'power2.in' }, 15.0);
-    timeline.to(animState, { wireframe: 0, duration: 1.05, ease: 'power2.in' }, 15.1);
-    timeline.to(animState, { morph: 0, duration: 4.3, ease: 'power2.inOut' }, 15.5);
-    timeline.to(animState, { swirl: -0.9, duration: 2.15, ease: 'sine.out' }, 15.5);
-    timeline.to(animState, { swirl: 0, duration: 2.15, ease: 'sine.in' }, 17.65);
-    timeline.to(animState, { rings: 1, duration: 1.8, ease: 'power2.out' }, 18.0);
-  }
-
-  function start(): void {
-    buildTimeline();
-  }
+  // The first mouse movement starts the repeating sequence. Until then the
+  // globe remains in view; reduced-motion visitors keep the static globe.
+  function start(): void {}
+  const ease = (value: number): number => {
+    const t = THREE.MathUtils.clamp(value, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
 
   function resize(width: number, height: number): void {
     uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, width < 700 ? 1.5 : 2);
@@ -691,6 +667,7 @@ export function createHeroScene(
   }
 
   function setPointer(x: number, y: number): void {
+    if (!reduced && !cycleStarted) { cycleStarted = true; cycleElapsed = 0; }
     pointerX = THREE.MathUtils.clamp(x, -1, 1);
     pointerY = THREE.MathUtils.clamp(y, -1, 1);
   }
@@ -702,6 +679,21 @@ export function createHeroScene(
   function update(delta: number): void {
     if (!reduced) {
       elapsed += delta;
+      if (cycleStarted) {
+        // 2.5s transition → 3s code → 2.5s transition → 5s globe.
+        const transition = 2.5, codeHold = 3, globeHold = 5;
+        const cycleLength = transition * 2 + codeHold + globeHold;
+        const t = cycleElapsed % cycleLength;
+        const toCode = ease(t / transition);
+        const toGlobe = ease((t - transition - codeHold) / transition);
+        animState.morph = toCode * (1 - toGlobe);
+        animState.wireframe = animState.morph;
+        animState.satellites = animState.morph;
+        animState.rings = 1 - animState.morph;
+        const direction = t < transition + codeHold ? 1 : -1;
+        animState.swirl = direction * Math.sin(animState.morph * Math.PI) * 0.8;
+        cycleElapsed += delta;
+      }
     }
 
     smoothPointerX += (pointerX - smoothPointerX) * 0.06;
@@ -711,7 +703,7 @@ export function createHeroScene(
     uniforms.uMorph.value = animState.morph;
     uniforms.uSwirl.value = animState.swirl;
     uniforms.uSatellites.value = animState.satellites;
-    uniforms.uGlobeAngle.value = -1.0 + elapsed * 0.10 + smoothPointerX * 0.18;
+    uniforms.uGlobeAngle.value = -Math.PI / 4 + Math.sin(elapsed * 0.16) * (Math.PI / 12);
 
     const webSwayX = Math.sin(elapsed * 0.45) * 0.18 * animState.morph + smoothPointerX * 0.16;
     const webSwayY = Math.cos(elapsed * 0.35) * 0.07 * animState.morph - smoothPointerY * 0.12;
@@ -741,16 +733,12 @@ export function createHeroScene(
       }
     });
 
-    // Subtle global parallax & scroll transition depth.
-    root.rotation.y = smoothPointerX * 0.11;
-    root.rotation.x = smoothPointerY * 0.07 - scrollProgress * 0.25;
+    // Preserve the scroll transition without rotating the Earth’s axis.
     root.position.y = 0.08 + scrollProgress * 0.65;
     root.position.z = -scrollProgress * 2.2;
   }
 
   function dispose(): void {
-    timeline?.kill();
-    timeline = null;
     scene.remove(root);
     markerGeometry.dispose();
     markerMaterial.dispose();
