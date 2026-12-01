@@ -155,5 +155,5 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 server.listen(PORT, HOST, () => {
-  console.log(`[dev] Watching TypeScript and serving Pallindrome at http://${HOST}:${PORT}`);
+  console.log(`[dev] Watching TypeScript and serving Pseudocode at http://${HOST}:${PORT}`);
 });

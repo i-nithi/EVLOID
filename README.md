@@ -1,4 +1,4 @@
-# Pallindrome
+# Pseudocode
 
 Static website built with HTML, CSS and TypeScript. GSAP and Three.js run in the browser; no Python server is required.
 

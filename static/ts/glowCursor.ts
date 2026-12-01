@@ -1,6 +1,6 @@
 /* ==========================================================================
-   PALLINDROME — WebGL2 Fluid GlowCursor Engine (Ported from React Bits)
-   Adapted for multi-theme sections and the Official Pallindrome Colour Palette:
+   PSEUDOCODE — WebGL2 Fluid GlowCursor Engine (Ported from React Bits)
+   Adapted for multi-theme sections and the Official Pseudocode Colour Palette:
    #00D9FF (Electric Cyan) · #8B00FF (Electric Purple) · #EF00CF (Vibrant Magenta)
    #0066FF (Electric Blue) · #FFC900 (Signature Gold accent on burst)
    ========================================================================== */

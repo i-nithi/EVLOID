@@ -41,7 +41,7 @@ export function initHeroSculpture(canvas: HTMLCanvasElement, hero: HTMLElement, 
   dragArea.className = 'hero__sculpture-control';
   dragArea.tabIndex = 0;
   dragArea.setAttribute('role', 'group');
-  dragArea.setAttribute('aria-label', 'Rotate the Pallindrome emblem. Drag or use arrow keys; press Home to reset.');
+  dragArea.setAttribute('aria-label', 'Rotate the Pseudocode emblem. Drag or use arrow keys; press Home to reset.');
   hero.appendChild(dragArea);
   hero.classList.add('has-sculpture-control');
   let dragX = 0, dragY = 0, dragging = false, activePointer = -1, lastX = 0, lastY = 0;

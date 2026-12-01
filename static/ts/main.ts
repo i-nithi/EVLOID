@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PALINDROME LABS — TypeScript Interaction & Motion Layer
+   PSEUDOCODE — TypeScript Interaction & Motion Layer
    ========================================================================== */
 
 import gsap from "gsap";
@@ -24,7 +24,7 @@ const PROJECT_DISPLAY_NAMES: Record<string, string> = {
   "rajamanickam-chit-fund": "Rajamanickam Chit Funds",
   "zsi-yogesh": "ZSI Portfolio",
   "kaiforge": "KaiForge",
-  "palindrome": "Palindrome",
+  "palindrome": "Pseudocode",
   "neuroshield": "NeuroShield",
   "mfalmion": "Mfalmion",
 };
