@@ -104,17 +104,27 @@
   .lab--exhibition .lab-panel--intro h2{font-size:clamp(4.4rem,min(18vw,14vh),8rem)}
 }
 
-/* Mobile uses its own measured, vertical-scroll-driven horizontal track. */
-@media(max-width:900px) and (prefers-reduced-motion:no-preference){
-  .lab--exhibition.is-mobile-cinematic .lab-window{height:100dvh!important;min-height:0;max-height:none!important;overflow:hidden}
-  .lab--exhibition.is-mobile-cinematic .lab-track{display:flex;width:calc(var(--lab-panels) * 100vw);height:100%;will-change:transform}
-  .lab--exhibition.is-mobile-cinematic .lab-panel{flex:0 0 100vw;width:100vw;min-width:100vw;min-height:0;height:100%;max-height:none}
-  .lab--exhibition.is-mobile-cinematic .lab-progress{display:flex;top:18px;bottom:auto;left:6%;right:6%;font-size:8px;color:#b6a5a0;gap:12px}
-  .lab--exhibition.is-mobile-cinematic .lab-progress i{width:100%;transform-origin:left}
-  .lab--exhibition.is-mobile-cinematic.mobile-room-light .lab-progress{color:#352c25}
-  .lab--exhibition.is-mobile-cinematic.mobile-room-light .lab-progress>div{background:rgba(53,44,37,.3)}
-  .lab--exhibition.is-mobile-cinematic .lab-progress>span:last-child{display:none}
-  .lab--exhibition.is-mobile-cinematic .gambit-bottom,
-  .lab--exhibition.is-mobile-cinematic .dsa-info,
-  .lab--exhibition.is-mobile-cinematic .morena-info{bottom:max(105px,14%)}
+/* Mobile mirrors the Team section: one in-flow Lab panel at a time. */
+.lab-carousel__controls{display:none}
+@media(max-width:900px){
+  .lab--exhibition.is-mobile-carousel .lab-window{height:100dvh!important;min-height:0;max-height:none!important;overflow:hidden}
+  .lab--exhibition.is-mobile-carousel .lab-track{display:flex;width:400vw;height:100%;will-change:transform;transition:transform 500ms cubic-bezier(.22,.61,.36,1)}
+  .lab--exhibition.is-mobile-carousel .lab-panel{flex:0 0 100vw;width:100vw;min-width:100vw;min-height:0;height:100%;max-height:none}
+  .lab--exhibition.is-mobile-carousel .lab-progress{display:flex;top:18px;bottom:auto;left:6%;right:6%;font-size:8px;color:#b6a5a0;gap:12px}
+  .lab--exhibition.is-mobile-carousel .lab-progress>div{display:none}
+  .lab--exhibition.is-mobile-carousel.mobile-room-light .lab-progress{color:#352c25}
+  .lab--exhibition.is-mobile-carousel .lab-progress>span:last-child{display:none}
+  .lab--exhibition.is-mobile-carousel .gambit-bottom,
+  .lab--exhibition.is-mobile-carousel .dsa-info,
+  .lab--exhibition.is-mobile-carousel .morena-info{bottom:max(105px,14%)}
+  .lab--exhibition.is-mobile-carousel .lab-carousel__controls{position:absolute;z-index:12;left:50%;bottom:max(20px,env(safe-area-inset-bottom));display:flex;align-items:center;gap:13px;transform:translateX(-50%)}
+  .lab-carousel__button{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(242,229,213,.55);border-radius:50%;background:rgba(7,7,9,.52);color:#f2e5d5;font:500 16px/1 var(--font-sans);backdrop-filter:blur(8px);cursor:pointer}
+  .lab-carousel__button:active{border-color:#c6a477;color:#c6a477}
+  .lab-carousel__button:focus-visible,.lab-carousel__pagination button:focus-visible{outline:2px solid #c6a477;outline-offset:3px}
+  .lab-carousel__pagination{display:flex;align-items:center;justify-content:center;gap:7px;min-width:60px}
+  .lab-carousel__pagination button{width:6px;height:6px;padding:0;border:0;border-radius:99px;background:rgba(242,229,213,.36);transition:width 250ms ease,background 250ms ease;cursor:pointer}
+  .lab-carousel__pagination button[aria-current="true"]{width:18px;background:#c6a477}
+}
+@media(max-width:900px) and (prefers-reduced-motion:reduce){
+  .lab--exhibition.is-mobile-carousel .lab-track,.lab-carousel__pagination button{transition:none}
 }

@@ -114,11 +114,11 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refreshLayout);
 }
 
-/** A self-contained mobile-only scroll-to-horizontal Lab exhibition. */
+/** In-flow, touch-first Lab carousel for phones; independent of Team. */
 export function initMobileLabScroll(): void {
-  const media = matchMedia('(max-width: 900px) and (prefers-reduced-motion: no-preference)');
+  const media = matchMedia('(max-width: 900px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let dispose: (() => void) | undefined;
-  let resizeTimer = 0;
 
   const setup = (): void => {
     dispose?.();
@@ -128,60 +128,90 @@ export function initMobileLabScroll(): void {
     const viewport = lab?.querySelector<HTMLElement>('[data-lab-window]');
     const track = lab?.querySelector<HTMLElement>('[data-lab-track]');
     const panels = lab ? Array.from(lab.querySelectorAll<HTMLElement>('[data-lab-panel]')) : [];
-    const progressBar = lab?.querySelector<HTMLElement>('[data-lab-progress]');
+    const previous = lab?.querySelector<HTMLButtonElement>('[data-lab-carousel-prev]');
+    const next = lab?.querySelector<HTMLButtonElement>('[data-lab-carousel-next]');
+    const pagination = lab?.querySelector<HTMLElement>('[data-lab-carousel-pagination]');
     const indicator = lab?.querySelector<HTMLElement>('.lab-progress > span:first-child');
-    if (!lab || !viewport || !track || panels.length < 2) return;
+    if (!lab || !viewport || !track || panels.length < 2 || !previous || !next || !pagination) return;
+    lab.classList.add('is-mobile-carousel');
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'mobile-scroll-lab';
-    viewport.before(wrapper);
-    wrapper.append(viewport);
-    lab.classList.add('is-mobile-cinematic');
-    track.style.setProperty('--lab-panels', String(panels.length));
-
-    let frame = 0;
-    const clamp = (value: number): number => Math.max(0, Math.min(1, value));
-    const measure = (): number => {
-      const travel = Math.max(0, track.scrollWidth - viewport.clientWidth);
-      wrapper.style.height = `${viewport.offsetHeight + travel}px`;
-      return travel;
+    let active = 0;
+    let visible = false;
+    let interacting = false;
+    let timer = 0;
+    let touchStartX: number | null = null;
+    const dots = panels.map((panel, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Show Lab panel ${index + 1}`);
+      dot.addEventListener('click', () => go(index, true));
+      pagination.append(dot);
+      return dot;
+    });
+    const stopAutoplay = (): void => { window.clearTimeout(timer); timer = 0; };
+    const scheduleAutoplay = (): void => {
+      stopAutoplay();
+      if (!visible || interacting || reducedMotion.matches) return;
+      timer = window.setTimeout(() => go((active + 1) % panels.length), 5000);
     };
     const render = (): void => {
-      frame = 0;
-      const travel = measure();
-      const progress = travel ? clamp(-wrapper.getBoundingClientRect().top / travel) : 0;
-      track.style.transform = `translate3d(${-travel * progress}px,0,0)`;
-      const room = Math.min(panels.length - 1, Math.round(progress * (panels.length - 1)));
-      if (indicator) indicator.textContent = `${String(room + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
-      if (progressBar) progressBar.style.transform = `scaleX(${.25 + progress * .75})`;
-      lab.classList.toggle('mobile-room-light', room >= 2);
+      track.style.transform = `translate3d(${-active * viewport.clientWidth}px,0,0)`;
+      panels.forEach((panel, index) => panel.setAttribute('aria-hidden', String(index !== active)));
+      dots.forEach((dot, index) => index === active ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
+      if (indicator) indicator.textContent = `${String(active + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
+      lab.classList.toggle('mobile-room-light', active >= 2);
     };
-    const schedule = (): void => { if (!frame) frame = requestAnimationFrame(render); };
-    window.addEventListener('scroll', schedule, {passive: true});
+    const go = (index: number, manual = false): void => {
+      active = (index + panels.length) % panels.length;
+      render();
+      if (manual) interacting = false;
+      scheduleAutoplay();
+    };
+    const beginInteraction = (): void => { interacting = true; stopAutoplay(); };
+    const endInteraction = (): void => { interacting = false; scheduleAutoplay(); };
+    const onPrevious = (): void => go(active - 1, true);
+    const onNext = (): void => go(active + 1, true);
+    const onPointerDown = (event: PointerEvent): void => { if (event.pointerType === 'touch') { touchStartX = event.clientX; beginInteraction(); } };
+    const onPointerUp = (event: PointerEvent): void => {
+      if (touchStartX === null) return;
+      const delta = event.clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(delta) > 42) go(active + (delta < 0 ? 1 : -1), true);
+      else endInteraction();
+    };
+    const onPointerCancel = (): void => { touchStartX = null; endInteraction(); };
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) scheduleAutoplay(); else stopAutoplay(); }, {threshold: .2});
+    const resizeObserver = new ResizeObserver(render);
+    const onVisibilityChange = (): void => { if (document.hidden) stopAutoplay(); else scheduleAutoplay(); };
+    previous.addEventListener('click', onPrevious);
+    next.addEventListener('click', onNext);
+    viewport.addEventListener('pointerdown', onPointerDown, {passive: true});
+    viewport.addEventListener('pointerup', onPointerUp, {passive: true});
+    viewport.addEventListener('pointercancel', onPointerCancel, {passive: true});
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    observer.observe(lab);
+    resizeObserver.observe(viewport);
     render();
 
     dispose = () => {
-      window.removeEventListener('scroll', schedule);
-      cancelAnimationFrame(frame);
-      wrapper.style.removeProperty('height');
-      wrapper.before(viewport);
-      wrapper.remove();
-      track.style.removeProperty('--lab-panels');
+      stopAutoplay();
+      observer.disconnect();
+      resizeObserver.disconnect();
+      previous.removeEventListener('click', onPrevious);
+      next.removeEventListener('click', onNext);
+      viewport.removeEventListener('pointerdown', onPointerDown);
+      viewport.removeEventListener('pointerup', onPointerUp);
+      viewport.removeEventListener('pointercancel', onPointerCancel);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      dots.forEach(dot => dot.remove());
+      panels.forEach(panel => panel.removeAttribute('aria-hidden'));
       track.style.removeProperty('transform');
-      progressBar?.style.removeProperty('transform');
-      lab.classList.remove('is-mobile-cinematic', 'mobile-room-light');
+      lab.classList.remove('is-mobile-carousel', 'mobile-room-light');
       if (indicator) indicator.textContent = '01 / 04';
     };
   };
 
   setup();
-  const refresh = (): void => {
-    clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(setup, 150);
-  };
-  window.addEventListener('resize', refresh, {passive: true});
-  window.visualViewport?.addEventListener('resize', refresh, {passive: true});
-  window.addEventListener('load', refresh, {once: true});
-  document.fonts?.addEventListener('loadingdone', refresh);
-  media.addEventListener('change', refresh);
+  media.addEventListener('change', setup);
+  reducedMotion.addEventListener('change', setup);
 }

@@ -126,9 +126,7 @@
    track travel in mobileScroll.ts rather than reserving guessed viewport pages. */
 @media (max-width:900px) and (prefers-reduced-motion:no-preference) {
   .mobile-scroll-work { position:relative; height:calc(var(--mobile-scroll-pages) * 100svh); }
-  .mobile-scroll-lab { position:relative; }
-  .proof.is-cinematic .mobile-scroll-work > .proof-stage,
-  .lab--exhibition.is-mobile-cinematic .mobile-scroll-lab > .lab-window { position:sticky; top:0; height:100dvh!important; }
+  .proof.is-cinematic .mobile-scroll-work > .proof-stage { position:sticky; top:0; height:100dvh!important; }
   .mobile-project-stop { position:absolute; left:0; width:1px; height:1px; pointer-events:none; }
   .proof.is-cinematic .proof-bottom a { border:0; background:none; color:#aaa; font-size:0; padding:10px 7px; min-width:32px; min-height:40px; cursor:pointer; text-decoration:none; }
   .proof.is-cinematic .proof-bottom a span { font:10px var(--font-mono); color:inherit; }
