@@ -60,8 +60,8 @@
   .proof.is-cinematic .proof-panel{backface-visibility:hidden;transform-style:preserve-3d}
   .proof.is-cinematic .proof-section-label{position:absolute;z-index:5;top:20px;left:6%;padding:0;font-size:.62rem}
   .proof.is-cinematic .proof-backgrounds,.proof.is-cinematic .proof-shade{display:block;position:absolute;inset:0}
-  .proof.is-cinematic .proof-background{inset:-8%;filter:blur(16px) brightness(.72) saturate(.95);transform:scale(1.08)}
-  .proof.is-cinematic .proof-shade{background:linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.16) 38%,rgba(0,0,0,.8) 100%)}
+  .proof.is-cinematic .proof-background{inset:-3%;filter:blur(6px) brightness(.88) saturate(1.04);transform:scale(1.03)}
+  .proof.is-cinematic .proof-shade{background:linear-gradient(180deg,rgba(0,0,0,.52),rgba(0,0,0,.12) 38%,rgba(0,0,0,.7) 100%)}
   .proof.is-cinematic .proof-film{display:block;position:absolute;inset:0;z-index:2;overflow:hidden;clip-path:inset(0 0 35% 0);pointer-events:none}
   .proof.is-cinematic .proof-frame{position:absolute;left:50%;top:40%;width:min(88%, 53vh);margin-left:max(-44%, -26.5vh);transform-origin:center;overflow:hidden;border-radius:14px;box-shadow:0 20px 60px #0009}
   .proof.is-cinematic .proof-frame img{display:block;width:100%;height:auto}

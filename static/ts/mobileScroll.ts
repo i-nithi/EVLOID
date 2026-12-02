@@ -16,10 +16,7 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const stage = section?.querySelector<HTMLElement>('[data-proof-stage]');
     const panel = section?.querySelector<HTMLElement>('[data-proof-panel]');
     const label = section?.querySelector<HTMLElement>('[data-proof-label]');
-    const lab = document.querySelector<HTMLElement>('[data-lab]');
-    const labWindow = lab?.querySelector<HTMLElement>('[data-lab-window]');
-    const labTrack = lab?.querySelector<HTMLElement>('[data-lab-track]');
-    if (!section || !stage || !panel || !label || !lab || !labWindow || !labTrack) return;
+    if (!section || !stage || !panel || !label) return;
 
     const wrap = (element: HTMLElement, name: string): HTMLElement => {
       const wrapper = document.createElement('div');
@@ -65,28 +62,15 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       return {button, link, target};
     });
 
-    const panels = Array.from(lab.querySelectorAll<HTMLElement>('.lab-panel'));
-    const labProgress = lab.querySelector<HTMLElement>('[data-lab-progress]');
-    const labIndicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
-    const labWrap = panels.length > 1 ? wrap(labWindow, 'mobile-scroll-lab') : null;
-    if (labWrap) lab.classList.add('is-mobile-cinematic');
     let active = -1;
     let frame = 0;
     const clamp = (n: number, max: number): number => Math.max(0, Math.min(max, n));
-    const measureHorizontal = (wrapper: HTMLElement, pinned: HTMLElement, track: HTMLElement): {distance: number; scrollDistance: number} => {
-      const distance = Math.max(0, track.scrollWidth - pinned.clientWidth);
-      // Sticky space is the pinned frame plus only the measured track travel.
-      wrapper.style.height = `${pinned.offsetHeight + distance}px`;
-      return {distance, scrollDistance: Math.max(0, wrapper.offsetHeight - pinned.offsetHeight)};
-    };
     const render = (): void => {
       frame = 0;
       // Read all geometry before writing transforms, and never alter scroll position.
       const unit = workWrap.clientHeight / projects.length;
       if (!unit) return;
       const workPosition = clamp(-workWrap.getBoundingClientRect().top / unit, projects.length - 1);
-      const labGeometry = labWrap ? measureHorizontal(labWrap, labWindow, labTrack) : null;
-      const labProgressValue = labGeometry?.scrollDistance ? clamp(-labWrap!.getBoundingClientRect().top / labGeometry.scrollDistance, 1) : 0;
       const index = Math.min(projects.length - 1, Math.round(workPosition));
       if (index !== active) {
         active = index;
@@ -101,13 +85,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
         gsap.set(element,{xPercent:0,yPercent:-50,y:delta * unit * (delta > 0 ? .29 : .38),scale:Math.max(.42,1-distance*.52),opacity:Math.max(0,1-distance*.55)*Math.min(1,Math.max(0,2-distance)),zIndex:Math.round(10-distance*5)});
       });
       backgrounds.forEach((bg,i) => {bg.style.opacity = String(Math.max(0,1-Math.abs(i-workPosition)));});
-      if (labWrap) {
-        labTrack.style.transform = `translate3d(${-(labGeometry?.distance ?? 0) * labProgressValue}px,0,0)`;
-        const room = Math.round(labProgressValue * (panels.length - 1));
-        if (labIndicator) labIndicator.textContent = `${String(room+1).padStart(2,'0')} / ${String(panels.length).padStart(2,'0')}`;
-        lab.classList.toggle('mobile-room-light',room >= 2);
-        if (labProgress) labProgress.style.transform = `scaleX(${.25 + labProgressValue * .75})`;
-      }
     };
     const schedule = (): void => { if (!frame) frame = requestAnimationFrame(render); };
     window.addEventListener('scroll', schedule, {passive:true});
@@ -120,7 +97,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       projects.forEach(p => {p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});});
       gsap.set([section,panel,label,backgroundLayer,film,left,right,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});
       section.classList.remove('is-cinematic','proof--light-background'); document.body.classList.remove('has-spatial-work');
-      if (labWrap) { labWrap.style.removeProperty('height'); unwrap(labWrap,labWindow); labTrack.style.removeProperty('transform'); labProgress?.style.removeProperty('transform'); lab.classList.remove('is-mobile-cinematic','mobile-room-light'); if (labIndicator) labIndicator.textContent='01 / 02'; }
       unwrap(workWrap,stage);
     };
   };
@@ -136,4 +112,76 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
   window.addEventListener('load', refreshLayout, {once:true});
   document.fonts?.addEventListener('loadingdone', refreshLayout);
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refreshLayout);
+}
+
+/** A self-contained mobile-only scroll-to-horizontal Lab exhibition. */
+export function initMobileLabScroll(): void {
+  const media = matchMedia('(max-width: 900px) and (prefers-reduced-motion: no-preference)');
+  let dispose: (() => void) | undefined;
+  let resizeTimer = 0;
+
+  const setup = (): void => {
+    dispose?.();
+    dispose = undefined;
+    if (!media.matches) return;
+    const lab = document.querySelector<HTMLElement>('[data-lab]');
+    const viewport = lab?.querySelector<HTMLElement>('[data-lab-window]');
+    const track = lab?.querySelector<HTMLElement>('[data-lab-track]');
+    const panels = lab ? Array.from(lab.querySelectorAll<HTMLElement>('[data-lab-panel]')) : [];
+    const progressBar = lab?.querySelector<HTMLElement>('[data-lab-progress]');
+    const indicator = lab?.querySelector<HTMLElement>('.lab-progress > span:first-child');
+    if (!lab || !viewport || !track || panels.length < 2) return;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'mobile-scroll-lab';
+    viewport.before(wrapper);
+    wrapper.append(viewport);
+    lab.classList.add('is-mobile-cinematic');
+    track.style.setProperty('--lab-panels', String(panels.length));
+
+    let frame = 0;
+    const clamp = (value: number): number => Math.max(0, Math.min(1, value));
+    const measure = (): number => {
+      const travel = Math.max(0, track.scrollWidth - viewport.clientWidth);
+      wrapper.style.height = `${viewport.offsetHeight + travel}px`;
+      return travel;
+    };
+    const render = (): void => {
+      frame = 0;
+      const travel = measure();
+      const progress = travel ? clamp(-wrapper.getBoundingClientRect().top / travel) : 0;
+      track.style.transform = `translate3d(${-travel * progress}px,0,0)`;
+      const room = Math.min(panels.length - 1, Math.round(progress * (panels.length - 1)));
+      if (indicator) indicator.textContent = `${String(room + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
+      if (progressBar) progressBar.style.transform = `scaleX(${.25 + progress * .75})`;
+      lab.classList.toggle('mobile-room-light', room >= 2);
+    };
+    const schedule = (): void => { if (!frame) frame = requestAnimationFrame(render); };
+    window.addEventListener('scroll', schedule, {passive: true});
+    render();
+
+    dispose = () => {
+      window.removeEventListener('scroll', schedule);
+      cancelAnimationFrame(frame);
+      wrapper.style.removeProperty('height');
+      wrapper.before(viewport);
+      wrapper.remove();
+      track.style.removeProperty('--lab-panels');
+      track.style.removeProperty('transform');
+      progressBar?.style.removeProperty('transform');
+      lab.classList.remove('is-mobile-cinematic', 'mobile-room-light');
+      if (indicator) indicator.textContent = '01 / 04';
+    };
+  };
+
+  setup();
+  const refresh = (): void => {
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(setup, 150);
+  };
+  window.addEventListener('resize', refresh, {passive: true});
+  window.visualViewport?.addEventListener('resize', refresh, {passive: true});
+  window.addEventListener('load', refresh, {once: true});
+  document.fonts?.addEventListener('loadingdone', refresh);
+  media.addEventListener('change', refresh);
 }
