@@ -12,5 +12,7 @@ for (const route of Object.keys(pages)) {
 }
 await writeFile('dist/sitemap.xml', sitemap());
 await cp('static/img/favicon.ico', 'dist/favicon.ico');
-await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') });
+// Retain editable source artwork locally but do not publish retired brand assets.
+const retiredAssets = /(?:pseudocode|pallindrome|palindrome)/i;
+await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') && !retiredAssets.test(source) });
 await writeFile('dist/static/js/web3forms-config.js', web3FormsConfigScript());

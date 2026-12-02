@@ -3,6 +3,7 @@
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
+      { "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache, max-age=0, must-revalidate" }] },
       { "source": "**/*.@(webp|png|svg|mp4)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
     ]
   }

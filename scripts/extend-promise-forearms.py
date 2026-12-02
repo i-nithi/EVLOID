@@ -8,7 +8,7 @@ import math
 import struct
 from pathlib import Path
 
-source = Path('pallindrome-promise/models/promise_complete.glb').read_bytes()
+source = Path('evloid-promise/models/promise_complete.glb').read_bytes()
 json_length, json_type = struct.unpack_from('<II', source, 12)
 document = json.loads(source[20:20 + json_length])
 bin_header = 20 + json_length

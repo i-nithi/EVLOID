@@ -11,8 +11,8 @@ The editable source scene uses SparrowHawk's CC0 Hands Rigged asset; see `source
 To rebuild from the original source archive after it has been extracted:
 
 ```sh
-blender -b 'pallindrome-promise/source-assets/hands-rigged/Hands + armature.blend' --python pallindrome-promise/scripts/generate_promise.py
-python3 pallindrome-promise/scripts/composite_renders.py
+blender -b 'evloid-promise/source-assets/hands-rigged/Hands + armature.blend' --python evloid-promise/scripts/generate_promise.py
+python3 evloid-promise/scripts/composite_renders.py
 ```
 
 The Blender glTF exporter limits skinning to four bone influences per vertex by default for web compatibility. The fully editable `.blend` retains the original rig and weights.

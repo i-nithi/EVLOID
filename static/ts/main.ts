@@ -34,7 +34,6 @@ const PROJECT_DISPLAY_NAMES: Record<string, string> = {
   "rajamanickam-chit-fund": "Rajamanickam Chit Funds",
   "zsi-yogesh": "ZSI Portfolio",
   "kaiforge": "KaiForge",
-  "palindrome": "Evloid",
   "neuroshield": "NeuroShield",
   "mfalmion": "Mfalmion",
 };

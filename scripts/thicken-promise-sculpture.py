@@ -1,7 +1,7 @@
 """Thicken the editable Promise sculpture and export the hero GLB.
 
 Run from the repository root with Blender in background mode, opening
-pallindrome-promise/blender/the_promise_architectural.blend first.
+evloid-promise/blender/the_promise_architectural.blend first.
 """
 import bpy
 from mathutils import Vector
@@ -52,4 +52,4 @@ sculpture = bpy.data.objects['Pallindrome_Promise']
 for obj in [sculpture] + list(sculpture.children_recursive):
     obj.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(root / 'static/models/promise/promise_architectural.glb'), export_format='GLB', use_selection=True, export_animations=True, export_current_frame=True)
-bpy.ops.wm.save_as_mainfile(filepath=str(root / 'pallindrome-promise/blender/the_promise_thickened.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(root / 'evloid-promise/blender/the_promise_thickened.blend'))
