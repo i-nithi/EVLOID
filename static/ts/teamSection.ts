@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from './mobilePerformance';
+import { isMobilePerformanceTarget } from './mobilePerformance';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -67,53 +67,6 @@ export function initTeamSection(): void {
           once: true,
         },
       });
-    }
-  }
-
-  // On mobile, vertical scrolling drives a pinned, full-width card track.
-  // Reduced-motion and no-JavaScript visitors retain the vertical card flow.
-  const carousel = section.querySelector<HTMLElement>('.team-carousel');
-  const track = carousel?.querySelector<HTMLElement>('.team-grid');
-  const members = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
-  if (carousel && track && members.length > 1) {
-    const mobileCarouselMedia = gsap.matchMedia();
-    const setupMobileCarousel = (): (() => void) | void => {
-      // Keep short-screen fallback stable while browser chrome expands/collapses.
-      if (window.innerHeight < 640) return;
-      carousel.classList.add('is-pinned-carousel');
-      const updateNavClearance = (): number => {
-        const nav = document.querySelector<HTMLElement>('.masthead');
-        const clearance = Math.max(80, Math.ceil((nav?.getBoundingClientRect().bottom || 76) + 4));
-        carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
-        if (carousel.parentElement?.classList.contains('pin-spacer')) carousel.parentElement.style.setProperty('--team-nav-clearance', `${clearance}px`);
-        return clearance;
-      };
-      updateNavClearance();
-      const tween = gsap.to(track, {
-        x: () => -(track.scrollWidth - carousel.clientWidth),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: carousel,
-          start: () => `top ${updateNavClearance()}px`,
-          end: () => `+=${window.innerHeight * (members.length - 1)}`,
-          pin: true,
-          scrub: true,
-          onToggle: updateMobilePinAnchoring,
-          onRefresh: () => { if (carousel.parentElement?.classList.contains('pin-spacer')) carousel.parentElement.classList.add('mobile-team-viewport-pin'); updateNavClearance(); },
-          invalidateOnRefresh: true,
-        },
-      });
-      return () => {
-        removeMobilePinAnchoring(tween.scrollTrigger);
-        tween.scrollTrigger?.kill();
-        tween.kill();
-        gsap.set(track, {clearProps: 'transform'});
-        carousel.style.removeProperty('--team-nav-clearance');
-        carousel.classList.remove('is-pinned-carousel');
-      };
-    };
-    for (const orientation of ['portrait', 'landscape']) {
-      mobileCarouselMedia.add(`(max-width: 760px) and (orientation: ${orientation}) and (prefers-reduced-motion: no-preference)`, setupMobileCarousel);
     }
   }
 

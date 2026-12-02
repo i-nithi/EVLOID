@@ -12,12 +12,13 @@ import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
 import { initMorena } from "./morena";
 import { initTeamSection } from "./teamSection";
+import { initMobileScroll } from "./mobileScroll";
 import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 // Ignore mobile browser-chrome height changes, but keep desktop refresh behaviour.
-const mobileTouchViewport = window.matchMedia('(max-width: 900px) and (pointer: coarse)');
-const syncMobileResizePolicy = (): void => ScrollTrigger.config({ ignoreMobileResize: mobileTouchViewport.matches });
+const mobileTouchViewport = window.matchMedia('(max-width: 900px)');
+const syncMobileResizePolicy = (): void => ScrollTrigger.config({ ignoreMobileResize: mobileTouchViewport.matches, autoRefreshEvents: mobileTouchViewport.matches ? 'visibilitychange,DOMContentLoaded,load' : 'visibilitychange,DOMContentLoaded,load,resize' });
 syncMobileResizePolicy();
 mobileTouchViewport.addEventListener('change', syncMobileResizePolicy);
 
@@ -569,7 +570,7 @@ function initProofOfWork(): void {
   const label = document.querySelector<HTMLElement>('[data-proof-label]');
   if (!section || !stage || !panel || !exhibition || !label) return;
   const mm = gsap.matchMedia();
-  mm.add('(prefers-reduced-motion: no-preference)', () => {
+  mm.add('(min-width: 901px) and (prefers-reduced-motion: no-preference)', () => {
     const hero = document.querySelector<HTMLElement>('#hero');
     if (!hero) return;
     section.classList.add('is-cinematic');
@@ -697,7 +698,7 @@ window.addEventListener('resize', () => {
   proofLayoutWidth = window.innerWidth;
   window.clearTimeout(proofOrientationTimer);
   proofOrientationTimer = window.setTimeout(() => {
-    if (!prefersReducedMotion() && !document.querySelector('.proof.is-cinematic')) initProofOfWork();
+    if (window.innerWidth > 900 && !prefersReducedMotion() && !document.querySelector('.proof.is-cinematic')) initProofOfWork();
   }, 200);
 }, { passive: true });
 
@@ -761,43 +762,6 @@ function initEngineeringLab(): void {
       if (indicator) indicator.textContent = '01 / 02';
     };
   });
-  // Phones get one complete room per screen, driven by the same vertical scroll
-  // gesture as desktop. Short screens retain the naturally scrollable layout.
-  const setupMobileLab = (): (() => void) | void => {
-    // Decide once per layout/orientation; browser chrome must not toggle the pin.
-    if (window.innerHeight < 700) return;
-    const panels = gsap.utils.toArray<HTMLElement>('.lab-panel', lab);
-    const indicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
-    lab.classList.add('is-mobile-cinematic');
-    const movement = gsap.to(track, {
-      x: () => -(track.scrollWidth - viewport.clientWidth),
-      ease: 'none',
-      scrollTrigger: {
-        trigger: viewport, start: 'top top',
-        end: () => `+=${window.innerHeight * (panels.length - 1)}`,
-        pin: true, scrub: true, invalidateOnRefresh: true,
-        onToggle: updateMobilePinAnchoring,
-        onRefresh() { if (viewport.parentElement?.classList.contains('pin-spacer')) viewport.parentElement.classList.add('mobile-full-viewport-pin'); },
-        onUpdate(self) {
-          const room = Math.min(panels.length - 1, Math.round(self.progress * (panels.length - 1)));
-          if (indicator) indicator.textContent = `${String(room + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
-          lab.classList.toggle('mobile-room-light', room >= 2);
-          progress.style.transform = `scaleX(${.25 + self.progress * .75})`;
-        },
-      },
-    });
-    ScrollTrigger.refresh();
-    return () => {
-      removeMobilePinAnchoring(movement.scrollTrigger); movement.scrollTrigger?.kill(); movement.kill();
-      gsap.set(track, {clearProps: 'transform'});
-      progress.style.removeProperty('transform');
-      if (indicator) indicator.textContent = '01 / 02';
-      lab.classList.remove('is-mobile-cinematic', 'mobile-room-light');
-    };
-  };
-  for (const orientation of ['portrait', 'landscape']) {
-    mm.add(`(max-width: 900px) and (orientation: ${orientation}) and (prefers-reduced-motion: no-preference)`, setupMobileLab);
-  }
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     const intro = lab.querySelector<HTMLElement>('.lab-panel--intro');
     if (!intro) return;
@@ -823,3 +787,5 @@ document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-roya
 document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-dsa]', initDsaArchitecture));
 document.addEventListener('DOMContentLoaded', initLiquidNav);
 document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-morena]', initMorena));
+
+document.addEventListener('DOMContentLoaded', () => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)));
