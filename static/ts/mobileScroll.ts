@@ -5,32 +5,35 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 export function initMobileScroll(setHeroProgress: (progress: number) => void): void {
   const media = matchMedia('(max-width: 900px) and (prefers-reduced-motion: no-preference)');
   let dispose: (() => void) | undefined;
-  let width = innerWidth;
   let resizeTimer = 0;
 
   const setupStandaloneTeam = (): (() => void) | undefined => {
     const carousel = document.querySelector<HTMLElement>('.team-carousel');
     const track = carousel?.querySelector<HTMLElement>('.team-grid');
     const members = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
-    if (!carousel || !track || members.length < 2 || innerWidth > 760 || innerHeight < 640) return;
+    if (!carousel || !track || members.length < 2 || innerWidth > 760) return;
     const clearance = Math.max(80, Math.ceil((document.querySelector<HTMLElement>('.masthead')?.getBoundingClientRect().bottom || 76) + 4));
     carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
     carousel.classList.add('is-pinned-carousel');
     const wrapper = document.createElement('div'); wrapper.className = 'mobile-scroll-team';
     wrapper.style.setProperty('--team-nav-clearance', `${clearance}px`);
-    wrapper.style.setProperty('--mobile-scroll-pages', String(members.length - 1));
     carousel.before(wrapper); wrapper.append(carousel);
     let frame = 0;
+    const measure = (): {distance: number; scrollDistance: number} => {
+      const distance = Math.max(0, track.scrollWidth - carousel.clientWidth);
+      wrapper.style.height = `${carousel.offsetHeight + distance}px`;
+      return {distance, scrollDistance: Math.max(0, wrapper.offsetHeight - carousel.offsetHeight)};
+    };
     const render = (): void => {
       frame = 0;
-      const unit = (wrapper.clientHeight - (carousel.clientHeight)) / (members.length - 1);
-      if (!unit) return;
-      const progress = Math.max(0, Math.min(1, (clearance - wrapper.getBoundingClientRect().top) / (unit * (members.length - 1))));
-      track.style.transform = `translate3d(${-progress * (track.scrollWidth - carousel.clientWidth)}px,0,0)`;
+      const {distance, scrollDistance} = measure();
+      if (!scrollDistance) return;
+      const progress = Math.max(0, Math.min(1, (clearance - wrapper.getBoundingClientRect().top) / scrollDistance));
+      track.style.transform = `translate3d(${-progress * distance}px,0,0)`;
     };
     const schedule = (): void => {if (!frame) frame = requestAnimationFrame(render);};
     window.addEventListener('scroll', schedule, {passive:true}); render();
-    return () => {window.removeEventListener('scroll', schedule); cancelAnimationFrame(frame); wrapper.before(carousel); wrapper.remove(); track.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');};
+    return () => {window.removeEventListener('scroll', schedule); cancelAnimationFrame(frame); wrapper.style.removeProperty('height'); wrapper.before(carousel); wrapper.remove(); track.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');};
   };
 
   const setup = (): void => {
@@ -97,35 +100,39 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const panels = Array.from(lab.querySelectorAll<HTMLElement>('.lab-panel'));
     const labProgress = lab.querySelector<HTMLElement>('[data-lab-progress]');
     const labIndicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
-    // Match the existing short-screen fallback, without toggling on toolbar changes.
-    const labWrap = innerHeight >= 700 ? wrap(labWindow, 'mobile-scroll-lab') : null;
-    if (labWrap) { lab.classList.add('is-mobile-cinematic'); labWrap.style.setProperty('--mobile-scroll-pages', String(panels.length)); }
+    const labWrap = panels.length > 1 ? wrap(labWindow, 'mobile-scroll-lab') : null;
+    if (labWrap) lab.classList.add('is-mobile-cinematic');
     const carousel = document.querySelector<HTMLElement>('.team-carousel');
     const teamTrack = carousel?.querySelector<HTMLElement>('.team-grid');
     const members = teamTrack ? Array.from(teamTrack.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
     let teamWrap: HTMLElement | null = null;
     let clearance = 80;
-    if (carousel && teamTrack && members.length > 1 && innerWidth <= 760 && innerHeight >= 640) {
+    if (carousel && teamTrack && members.length > 1 && innerWidth <= 760) {
       clearance = Math.max(80, Math.ceil((document.querySelector<HTMLElement>('.masthead')?.getBoundingClientRect().bottom || 76) + 4));
       carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
       carousel.classList.add('is-pinned-carousel');
       teamWrap = wrap(carousel, 'mobile-scroll-team');
       teamWrap.style.setProperty('--team-nav-clearance', `${clearance}px`);
-      teamWrap.style.setProperty('--mobile-scroll-pages', String(members.length - 1));
     }
     let active = -1;
     let frame = 0;
     const clamp = (n: number, max: number): number => Math.max(0, Math.min(max, n));
+    const measureHorizontal = (wrapper: HTMLElement, pinned: HTMLElement, track: HTMLElement): {distance: number; scrollDistance: number} => {
+      const distance = Math.max(0, track.scrollWidth - pinned.clientWidth);
+      // Sticky space is the pinned frame plus only the measured track travel.
+      wrapper.style.height = `${pinned.offsetHeight + distance}px`;
+      return {distance, scrollDistance: Math.max(0, wrapper.offsetHeight - pinned.offsetHeight)};
+    };
     const render = (): void => {
       frame = 0;
       // Read all geometry before writing transforms, and never alter scroll position.
       const unit = workWrap.clientHeight / projects.length;
       if (!unit) return;
       const workPosition = clamp(-workWrap.getBoundingClientRect().top / unit, projects.length - 1);
-      const labPosition = labWrap ? clamp(-labWrap.getBoundingClientRect().top / unit, panels.length - 1) : 0;
-      const teamPosition = teamWrap ? clamp((clearance - teamWrap.getBoundingClientRect().top) / unit, members.length - 1) : 0;
-      const labDistance = labWrap ? labTrack.scrollWidth - labWindow.clientWidth : 0;
-      const teamDistance = teamWrap && teamTrack && carousel ? teamTrack.scrollWidth - carousel.clientWidth : 0;
+      const labGeometry = labWrap ? measureHorizontal(labWrap, labWindow, labTrack) : null;
+      const teamGeometry = teamWrap && teamTrack && carousel ? measureHorizontal(teamWrap, carousel, teamTrack) : null;
+      const labProgressValue = labGeometry?.scrollDistance ? clamp(-labWrap!.getBoundingClientRect().top / labGeometry.scrollDistance, 1) : 0;
+      const teamProgressValue = teamGeometry?.scrollDistance ? clamp((clearance - teamWrap!.getBoundingClientRect().top) / teamGeometry.scrollDistance, 1) : 0;
       const index = Math.min(projects.length - 1, Math.round(workPosition));
       if (index !== active) {
         active = index;
@@ -141,13 +148,13 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       });
       backgrounds.forEach((bg,i) => {bg.style.opacity = String(Math.max(0,1-Math.abs(i-workPosition)));});
       if (labWrap) {
-        labTrack.style.transform = `translate3d(${-labDistance * labPosition / (panels.length - 1)}px,0,0)`;
-        const room = Math.round(labPosition);
+        labTrack.style.transform = `translate3d(${-(labGeometry?.distance ?? 0) * labProgressValue}px,0,0)`;
+        const room = Math.round(labProgressValue * (panels.length - 1));
         if (labIndicator) labIndicator.textContent = `${String(room+1).padStart(2,'0')} / ${String(panels.length).padStart(2,'0')}`;
         lab.classList.toggle('mobile-room-light',room >= 2);
-        if (labProgress) labProgress.style.transform = `scaleX(${.25 + labPosition / (panels.length - 1) * .75})`;
+        if (labProgress) labProgress.style.transform = `scaleX(${.25 + labProgressValue * .75})`;
       }
-      if (teamWrap && teamTrack) teamTrack.style.transform = `translate3d(${-teamDistance * teamPosition / (members.length - 1)}px,0,0)`;
+      if (teamWrap && teamTrack) teamTrack.style.transform = `translate3d(${-(teamGeometry?.distance ?? 0) * teamProgressValue}px,0,0)`;
     };
     const schedule = (): void => { if (!frame) frame = requestAnimationFrame(render); };
     window.addEventListener('scroll', schedule, {passive:true});
@@ -160,19 +167,21 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       projects.forEach(p => {p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});});
       gsap.set([section,panel,label,backgroundLayer,film,left,right,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});
       section.classList.remove('is-cinematic','proof--light-background'); document.body.classList.remove('has-spatial-work');
-      if (labWrap) { unwrap(labWrap,labWindow); labTrack.style.removeProperty('transform'); labProgress?.style.removeProperty('transform'); lab.classList.remove('is-mobile-cinematic','mobile-room-light'); if (labIndicator) labIndicator.textContent='01 / 02'; }
-      if (teamWrap && carousel && teamTrack) {unwrap(teamWrap,carousel); teamTrack.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');}
+      if (labWrap) { labWrap.style.removeProperty('height'); unwrap(labWrap,labWindow); labTrack.style.removeProperty('transform'); labProgress?.style.removeProperty('transform'); lab.classList.remove('is-mobile-cinematic','mobile-room-light'); if (labIndicator) labIndicator.textContent='01 / 02'; }
+      if (teamWrap && carousel && teamTrack) {teamWrap.style.removeProperty('height'); unwrap(teamWrap,carousel); teamTrack.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');}
       unwrap(workWrap,stage);
     };
   };
   setup();
-  // Height-only viewport changes are intentionally ignored. A genuine width
-  // change (including rotation) rebuilds dimensions once after it settles.
-  window.addEventListener('resize', () => {
-    if (innerWidth === width) return;
-    width = innerWidth;
+  // Rebuild on all viewport changes: mobile browser chrome, rotation, loaded
+  // fonts and images can all change the available width or pinned height.
+  const refreshLayout = (): void => {
     clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => { setup(); ScrollTrigger.refresh(); }, 200);
-  }, {passive:true});
-  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => { setup(); ScrollTrigger.refresh(); });
+  };
+  window.addEventListener('resize', refreshLayout, {passive:true});
+  window.visualViewport?.addEventListener('resize', refreshLayout, {passive:true});
+  window.addEventListener('load', refreshLayout, {once:true});
+  document.fonts?.addEventListener('loadingdone', refreshLayout);
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', refreshLayout);
 }

@@ -122,16 +122,17 @@
   .proof.is-cinematic .proof-project__right { top:48%; }
 }
 
-/* Stable scroll distances; sticky panels follow native vertical scrolling. */
+/* Work retains its authored reel length. Horizontal sections measure their own
+   track travel in mobileScroll.ts rather than reserving guessed viewport pages. */
 @media (max-width:900px) and (prefers-reduced-motion:no-preference) {
-  .mobile-scroll-work, .mobile-scroll-lab { position:relative; height:calc(var(--mobile-scroll-pages) * 100svh); }
+  .mobile-scroll-work { position:relative; height:calc(var(--mobile-scroll-pages) * 100svh); }
+  .mobile-scroll-lab, .mobile-scroll-team { position:relative; }
   .proof.is-cinematic .mobile-scroll-work > .proof-stage,
-  .lab--exhibition.is-mobile-cinematic .mobile-scroll-lab > .lab-window { position:sticky; top:0; height:100svh!important; }
+  .lab--exhibition.is-mobile-cinematic .mobile-scroll-lab > .lab-window { position:sticky; top:0; height:100dvh!important; }
   .mobile-project-stop { position:absolute; left:0; width:1px; height:1px; pointer-events:none; }
   .proof.is-cinematic .proof-bottom a { border:0; background:none; color:#aaa; font-size:0; padding:10px 7px; min-width:32px; min-height:40px; cursor:pointer; text-decoration:none; }
   .proof.is-cinematic .proof-bottom a span { font:10px var(--font-mono); color:inherit; }
   .proof.is-cinematic .proof-bottom a.is-active { color:#ffc900; }
-  .mobile-scroll-team { position:relative; height:calc((100svh - var(--team-nav-clearance)) + var(--mobile-scroll-pages) * 100svh); }
   .mobile-scroll-team > .team-carousel.is-pinned-carousel { position:sticky; top:var(--team-nav-clearance); }
   .mobile-scroll-team .is-pinned-carousel .team-card { min-height:calc(100svh - var(--team-nav-clearance)); }
   .mobile-scroll-team .is-pinned-carousel .team-card__media { flex-basis:calc((100svh - var(--team-nav-clearance)) * .6); height:calc((100svh - var(--team-nav-clearance)) * .6); }
