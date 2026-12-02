@@ -181,7 +181,7 @@ function initScrollProgressAndNav(): void {
   updateScrollUI();
   window.addEventListener("scroll", updateScrollUI, { passive: true });
 
-  const pageRoutes: Record<string, string> = {work: "/projects/", services: "/services/", founder: "/team/", contact: "/contact/"};
+  const pageRoutes: Record<string, string> = {hero: "/", work: "/projects/", services: "/services/", founder: "/team/", contact: "/contact/"};
   if (window.location.pathname !== "/") {
     navLinks.forEach(link => link.classList.toggle("is-active", link.pathname.replace(/\/$/, "") === window.location.pathname.replace(/\/$/, "")));
   }
@@ -191,8 +191,14 @@ function initScrollProgressAndNav(): void {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const id = entry.target.getAttribute("id");
+          const route = pageRoutes[id || ""];
+          if (route && window.location.pathname !== route) {
+            // Reflect the visible homepage section without navigating or adding
+            // a browser history entry for every scroll gesture.
+            window.history.replaceState(window.history.state, "", route);
+          }
           for (const link of navLinks) {
-            link.classList.toggle("is-active", link.getAttribute("href") === pageRoutes[id || ""]);
+            link.classList.toggle("is-active", link.getAttribute("href") === route);
           }
         }
       },

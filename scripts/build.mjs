@@ -11,5 +11,6 @@ for (const route of Object.keys(pages)) {
   await writeFile(`dist/${route}/index.html`, renderPage(source, route));
 }
 await writeFile('dist/sitemap.xml', sitemap());
+await cp('static/img/favicon.ico', 'dist/favicon.ico');
 await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') });
 await writeFile('dist/static/js/web3forms-config.js', web3FormsConfigScript());
