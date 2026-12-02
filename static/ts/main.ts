@@ -12,6 +12,7 @@ import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
 import { initMorena } from "./morena";
 import { initTeamSection } from "./teamSection";
+import { initFooterWordmark } from "./footerWordmark";
 import { initMobileScroll } from "./mobileScroll";
 import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
 
@@ -789,3 +790,5 @@ document.addEventListener('DOMContentLoaded', initLiquidNav);
 document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-morena]', initMorena));
 
 document.addEventListener('DOMContentLoaded', () => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)));
+
+document.addEventListener('DOMContentLoaded', initFooterWordmark);

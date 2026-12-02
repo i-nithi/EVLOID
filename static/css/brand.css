@@ -45,3 +45,8 @@
 @media (max-width: 760px) {
   .hero__brand-wordmark.brand-wordmark { width: min(72vw, 300px); }
 }
+
+/* Keep the static artwork in flow as the accessible WebGL fallback. */
+.site-footer__wordmark[data-footer-wordmark] { position: relative; }
+.site-footer__wordmark-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.site-footer__wordmark.has-footer-webgl > img { opacity: 0; }
