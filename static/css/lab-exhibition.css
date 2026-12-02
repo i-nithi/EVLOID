@@ -105,8 +105,8 @@
 }
 
 /* On phones each room fills the viewport while vertical scrolling advances the track. */
-@media(max-width:900px) and (min-height:700px) and (prefers-reduced-motion:no-preference){
-  .lab--exhibition.is-mobile-cinematic .lab-window{height:100svh;min-height:0;overflow:hidden}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+  .lab--exhibition.is-mobile-cinematic .lab-window{height:100dvh!important;min-height:0;max-height:none!important;overflow:hidden}
   .lab--exhibition.is-mobile-cinematic .lab-track{display:flex;width:400%;height:100%;will-change:transform}
   .lab--exhibition.is-mobile-cinematic .lab-panel{flex:0 0 25%;width:25%;min-width:0;min-height:0;height:100%;max-height:none}
   .lab--exhibition.is-mobile-cinematic .lab-progress{display:flex;top:18px;bottom:auto;left:6%;right:6%;font-size:8px;color:#b6a5a0;gap:12px}

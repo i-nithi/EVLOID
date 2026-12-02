@@ -409,3 +409,9 @@
   .hero__lower { gap: .8rem; }
   .hero__actions { gap: .45rem; }
 }
+
+/* Match the hero and its scroll transition to the visible mobile viewport. */
+@media (max-width: 900px) {
+  html { scroll-behavior: auto; }
+  .hero { height: 100dvh !important; min-height: 100dvh; }
+}

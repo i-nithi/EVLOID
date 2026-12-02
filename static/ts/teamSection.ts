@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { isMobilePerformanceTarget } from './mobilePerformance';
+import { isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from './mobilePerformance';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -76,12 +76,16 @@ export function initTeamSection(): void {
   const track = carousel?.querySelector<HTMLElement>('.team-grid');
   const members = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
   if (carousel && track && members.length > 1) {
-    gsap.matchMedia().add('(max-width: 760px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)', () => {
+    const mobileCarouselMedia = gsap.matchMedia();
+    const setupMobileCarousel = (): (() => void) | void => {
+      // Keep short-screen fallback stable while browser chrome expands/collapses.
+      if (window.innerHeight < 640) return;
       carousel.classList.add('is-pinned-carousel');
       const updateNavClearance = (): number => {
         const nav = document.querySelector<HTMLElement>('.masthead');
         const clearance = Math.max(80, Math.ceil((nav?.getBoundingClientRect().bottom || 76) + 4));
         carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
+        if (carousel.parentElement?.classList.contains('pin-spacer')) carousel.parentElement.style.setProperty('--team-nav-clearance', `${clearance}px`);
         return clearance;
       };
       updateNavClearance();
@@ -94,18 +98,23 @@ export function initTeamSection(): void {
           end: () => `+=${window.innerHeight * (members.length - 1)}`,
           pin: true,
           scrub: true,
-          snap: { snapTo: 1 / (members.length - 1), delay: .12, duration: { min: .15, max: .35 }, ease: 'power1.inOut' },
+          onToggle: updateMobilePinAnchoring,
+          onRefresh: () => { if (carousel.parentElement?.classList.contains('pin-spacer')) carousel.parentElement.classList.add('mobile-team-viewport-pin'); updateNavClearance(); },
           invalidateOnRefresh: true,
         },
       });
       return () => {
+        removeMobilePinAnchoring(tween.scrollTrigger);
         tween.scrollTrigger?.kill();
         tween.kill();
         gsap.set(track, {clearProps: 'transform'});
         carousel.style.removeProperty('--team-nav-clearance');
         carousel.classList.remove('is-pinned-carousel');
       };
-    });
+    };
+    for (const orientation of ['portrait', 'landscape']) {
+      mobileCarouselMedia.add(`(max-width: 760px) and (orientation: ${orientation}) and (prefers-reduced-motion: no-preference)`, setupMobileCarousel);
+    }
   }
 
   // Subtle Particle-Wave Background

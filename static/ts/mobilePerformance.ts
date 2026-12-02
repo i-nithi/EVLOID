@@ -1,6 +1,20 @@
 /** Rendering budget for the touch-sized layouts, leaving desktop untouched. */
 export const isMobilePerformanceTarget = (): boolean => matchMedia('(max-width: 900px) and (pointer: coarse)').matches;
 
+// Prevent the browser from compensating for resized pin spacers while a mobile
+// panel is fixed; outside pinned scenes native scroll anchoring remains active.
+const activeMobilePins = new Set<object>();
+export function updateMobilePinAnchoring(pin: {isActive: boolean}): void {
+  if (!isMobilePerformanceTarget()) return;
+  if (pin.isActive) activeMobilePins.add(pin); else activeMobilePins.delete(pin);
+  document.documentElement.classList.toggle('mobile-pin-active', activeMobilePins.size > 0);
+}
+export function removeMobilePinAnchoring(pin: object | undefined): void {
+  if (!pin) return;
+  activeMobilePins.delete(pin);
+  document.documentElement.classList.toggle('mobile-pin-active', activeMobilePins.size > 0);
+}
+
 /** Lower resolution only after sustained slow rendered frames; never starts its own loop. */
 export function adaptiveMobilePixelRatio(apply: (ratio: number) => void): (time: number) => void {
   let ratio = Math.min(window.devicePixelRatio || 1, 1);

@@ -12,9 +12,14 @@ import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
 import { initMorena } from "./morena";
 import { initTeamSection } from "./teamSection";
-import { initNearViewport, isMobilePerformanceTarget } from "./mobilePerformance";
+import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
+// Ignore mobile browser-chrome height changes, but keep desktop refresh behaviour.
+const mobileTouchViewport = window.matchMedia('(max-width: 900px) and (pointer: coarse)');
+const syncMobileResizePolicy = (): void => ScrollTrigger.config({ ignoreMobileResize: mobileTouchViewport.matches });
+syncMobileResizePolicy();
+mobileTouchViewport.addEventListener('change', syncMobileResizePolicy);
 
 interface ContactPayload {
   name: string;
@@ -586,6 +591,7 @@ function initProofOfWork(): void {
     const progress = section.querySelector<HTMLElement>('[data-proof-progress]');
     const mobileQuality = isMobilePerformanceTarget();
     let active = -1;
+    let frameTravel = window.innerHeight;
     const setActive = (index: number): void => {
       if (index === active) return;
       active = index;
@@ -605,7 +611,7 @@ function initProofOfWork(): void {
         gsap.set(frame, {
           xPercent: 0,
           yPercent: -50,
-          y: delta * window.innerHeight * (delta > 0 ? .29 : .38),
+          y: delta * frameTravel * (delta > 0 ? .29 : .38),
           scale: Math.max(.42, 1 - distance * .52),
           opacity: neighboringVisibility,
           zIndex: Math.round(10 - distance * 5),
@@ -621,8 +627,10 @@ function initProofOfWork(): void {
       defaults: {ease:'none'},
       scrollTrigger: {
         trigger: hero, start:'top top', end:()=>`+=${window.innerHeight}`,
-        pin:true, pinSpacing:true, scrub:true, anticipatePin:1,
+        pin:true, pinSpacing:true, scrub:true, anticipatePin: mobileQuality ? 0 : 1,
         refreshPriority:2, invalidateOnRefresh:true,
+        onToggle: updateMobilePinAnchoring,
+        onRefresh() { if (mobileQuality && hero.parentElement?.classList.contains('pin-spacer')) hero.parentElement.classList.add('mobile-full-viewport-pin'); },
         onUpdate(self) {
           // The solid work surface, rather than opacity, hides the outgoing scene.
           heroSculptureController?.setScrollProgress(self.progress * .16);
@@ -656,6 +664,8 @@ function initProofOfWork(): void {
 
     // Project navigation begins only after the architectural entry completes.
     const trigger = ScrollTrigger.create({trigger: stage, start:'top top', end: () => `+=${window.innerHeight * (projects.length - 1)}`, pin:true, scrub:true,
+      onToggle: updateMobilePinAnchoring,
+      onRefresh: () => { frameTravel = window.innerHeight; if (mobileQuality && stage.parentElement?.classList.contains('pin-spacer')) stage.parentElement.classList.add('mobile-full-viewport-pin'); },
       onEnter: () => transition.progress(1),
       onEnterBack: () => transition.progress(1),
       onUpdate(self) {
@@ -671,12 +681,25 @@ function initProofOfWork(): void {
       window.clearTimeout(resizeRefresh);
       resizeRefresh = window.setTimeout(() => ScrollTrigger.refresh(), 160);
     };
-    window.addEventListener('resize', refreshSpatialLayout);
+    if (!mobileQuality) window.addEventListener('resize', refreshSpatialLayout);
     ScrollTrigger.refresh();
-    return () => {window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); trigger.kill(); transition.scrollTrigger?.kill(); transition.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
+    return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); removeMobilePinAnchoring(transition.scrollTrigger); trigger.kill(); transition.scrollTrigger?.kill(); transition.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
   });
 }
 document.addEventListener('DOMContentLoaded', initProofOfWork);
+
+// GSAP can revert the shared work context while orientation-specific pin
+// contexts are rebuilt. Restore it only after a real viewport-width change.
+let proofLayoutWidth = window.innerWidth;
+let proofOrientationTimer = 0;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === proofLayoutWidth) return;
+  proofLayoutWidth = window.innerWidth;
+  window.clearTimeout(proofOrientationTimer);
+  proofOrientationTimer = window.setTimeout(() => {
+    if (!prefersReducedMotion() && !document.querySelector('.proof.is-cinematic')) initProofOfWork();
+  }, 200);
+}, { passive: true });
 
 function initEngineeringLab(): void {
   const lab = document.querySelector<HTMLElement>('[data-lab]');
@@ -740,7 +763,9 @@ function initEngineeringLab(): void {
   });
   // Phones get one complete room per screen, driven by the same vertical scroll
   // gesture as desktop. Short screens retain the naturally scrollable layout.
-  mm.add('(max-width: 900px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)', () => {
+  const setupMobileLab = (): (() => void) | void => {
+    // Decide once per layout/orientation; browser chrome must not toggle the pin.
+    if (window.innerHeight < 700) return;
     const panels = gsap.utils.toArray<HTMLElement>('.lab-panel', lab);
     const indicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
     lab.classList.add('is-mobile-cinematic');
@@ -750,7 +775,9 @@ function initEngineeringLab(): void {
       scrollTrigger: {
         trigger: viewport, start: 'top top',
         end: () => `+=${window.innerHeight * (panels.length - 1)}`,
-        pin: true, scrub: true, anticipatePin: 1, invalidateOnRefresh: true,
+        pin: true, scrub: true, invalidateOnRefresh: true,
+        onToggle: updateMobilePinAnchoring,
+        onRefresh() { if (viewport.parentElement?.classList.contains('pin-spacer')) viewport.parentElement.classList.add('mobile-full-viewport-pin'); },
         onUpdate(self) {
           const room = Math.min(panels.length - 1, Math.round(self.progress * (panels.length - 1)));
           if (indicator) indicator.textContent = `${String(room + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
@@ -761,13 +788,16 @@ function initEngineeringLab(): void {
     });
     ScrollTrigger.refresh();
     return () => {
-      movement.scrollTrigger?.kill(); movement.kill();
+      removeMobilePinAnchoring(movement.scrollTrigger); movement.scrollTrigger?.kill(); movement.kill();
       gsap.set(track, {clearProps: 'transform'});
       progress.style.removeProperty('transform');
       if (indicator) indicator.textContent = '01 / 02';
       lab.classList.remove('is-mobile-cinematic', 'mobile-room-light');
     };
-  });
+  };
+  for (const orientation of ['portrait', 'landscape']) {
+    mm.add(`(max-width: 900px) and (orientation: ${orientation}) and (prefers-reduced-motion: no-preference)`, setupMobileLab);
+  }
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     const intro = lab.querySelector<HTMLElement>('.lab-panel--intro');
     if (!intro) return;

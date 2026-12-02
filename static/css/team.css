@@ -563,7 +563,7 @@
   .team-lead__depth { display: none; }
 
   /* Added only while the mobile ScrollTrigger is active. */
-  .team-carousel.is-pinned-carousel { overflow: hidden; }
+  .team-carousel.is-pinned-carousel { height:auto!important; max-height:none!important; overflow: hidden; }
   .is-pinned-carousel .team-grid {
     display: flex;
     align-items: stretch;
