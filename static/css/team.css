@@ -529,47 +529,6 @@
   flex: 1 1 auto;
 }
 
-/* Desktop presents the whole team as one compact showcase rather than a
-   founder card followed by a second, below-the-fold card row. */
-@media (min-width: 961px) {
-  .team-section {
-    min-height: 100svh;
-    padding-block: clamp(2rem, 4vh, 3.5rem);
-    display: grid;
-    align-items: center;
-  }
-  .team-header { margin-bottom: clamp(1.25rem, 2.5vh, 2rem); }
-  .team-title { font-size: clamp(2.2rem, 2.6vw, 3.3rem); }
-  .team-subtitle { margin-top: 0.65rem; font-size: clamp(0.84rem, 0.9vw, 1rem); line-height: 1.5; }
-  .team-showcase {
-    display: grid;
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-    align-items: stretch;
-    gap: clamp(1.25rem, 2.2vw, 2.5rem);
-    height: clamp(500px, 62svh, 650px);
-  }
-  .team-lead { min-height: 0; margin: 0; }
-  .team-lead__inner { height: 100%; }
-  .team-lead__media { min-height: 0; }
-  .team-lead__body { padding: clamp(1.5rem, 2.5vw, 2.5rem); }
-  .team-lead__name { font-size: clamp(1.7rem, 2.2vw, 2.8rem); }
-  .team-lead__roles { margin-top: 0.85rem; gap: 0.4rem; }
-  .team-lead__badge { padding: 0.32rem 0.58rem; font-size: 0.56rem; }
-  .team-lead__description { margin-top: 1rem; font-size: clamp(0.8rem, 0.9vw, 0.98rem); line-height: 1.55; }
-  .team-lead__footer { margin-top: auto; padding-top: 1rem; }
-  .team-social-link { width: 34px; height: 34px; }
-  .team-grid { height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(0.75rem, 1.2vw, 1.1rem); }
-  .team-card { min-height: 0; }
-  .team-card__media { flex: 0 0 48%; aspect-ratio: auto; }
-  .team-card__body { padding: 0.8rem 0.95rem 0.9rem; }
-  .team-card__name { font-size: clamp(1rem, 1.15vw, 1.3rem); }
-  .team-card--jeevan .team-card__name, .team-card--marketing .team-card__name { font-size: clamp(0.78rem, 1.12vw, 1.14rem); }
-  .team-card__description { margin-top: 0.45rem; font-size: clamp(0.68rem, 0.72vw, 0.8rem); line-height: 1.45; }
-  .team-card__role { font-size: 0.48rem; letter-spacing: 0.08em; }
-  .team-card__top { padding: 1.8rem 0.65rem 0.65rem; }
-  .team-card__badge-icon { top: 8px; right: 8px; width: 26px; height: 26px; }
-}
-
 @media (max-width: 1100px) {
   .team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
