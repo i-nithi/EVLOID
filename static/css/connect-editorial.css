@@ -29,7 +29,8 @@
 #contact .form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2.1rem 1.8rem; }
 #contact .form-field { min-width:0; gap:.5rem; }
 #contact .form-field > label, #contact .contact-services legend { color:rgba(255,233,239,.75); font:500 .66rem/1.5 var(--font-mono); letter-spacing:.12em; }
-#contact .form-field > input, #contact .form-field textarea { width:100%; border:0; border-bottom:1px solid rgba(255,233,239,.38); border-radius:0; padding:.85rem 0; background:transparent; color:var(--blush); box-shadow:none; font:400 1rem/1.5 var(--font-sans); transition:border-color .3s ease, box-shadow .3s ease; }
+#contact .form-field > input, #contact .form-field textarea { width:100%; border:0; border-bottom:1px solid rgba(255,233,239,.38); border-radius:0; padding:.85rem .7rem; background:transparent; color:var(--blush); box-shadow:none; font:400 1rem/1.5 var(--font-sans); transition:border-color .3s ease, box-shadow .3s ease; }
+#contact .form-field > input:-webkit-autofill, #contact .form-field > input:-webkit-autofill:focus { -webkit-text-fill-color:var(--blush); -webkit-box-shadow:0 0 0 1000px var(--burgundy) inset; caret-color:var(--blush); }
 #contact .form-field > input::placeholder, #contact .form-field textarea::placeholder { color:rgba(255,233,239,.46); opacity:1; }
 #contact .form-field > input:focus, #contact .form-field textarea:focus { outline:none; border-color:var(--rose); box-shadow:0 1px 0 var(--rose); background:transparent; }
 #contact .contact-services { border:0; padding:0; margin:0; }
@@ -37,8 +38,12 @@
 #contact .contact-service-options { display:flex; flex-wrap:wrap; gap:.55rem; }
 #contact .contact-service-options label { position:relative; margin:0; cursor:pointer; }
 #contact .contact-service-options input { position:absolute; width:1px; height:1px; opacity:0; }
-#contact .contact-service-options span { display:flex; align-items:center; min-height:42px; border:1px solid rgba(255,233,239,.34); padding:.55rem .8rem; color:var(--blush); font:500 .72rem/1.35 var(--font-sans); transition:background .25s,border-color .25s,color .25s; }
+#contact .contact-service-options span { display:flex; align-items:center; min-height:42px; border:1px solid rgba(255,233,239,.34); padding:.55rem .8rem; color:var(--blush); font:500 .72rem/1.35 var(--font-sans); transition:background .25s,border-color .25s,color .25s,transform .2s; }
 #contact .contact-service-options input:checked + span { background:var(--rose); color:var(--burgundy); border-color:var(--rose); }
+@media (hover:hover) {
+  #contact .contact-service-options label:hover input:not(:checked) + span { background:rgba(223,80,127,.16); border-color:var(--rose); transform:translateY(-2px); }
+  #contact .contact-service-options label:hover input:checked + span { background:var(--blush); border-color:var(--blush); transform:translateY(-2px); }
+}
 #contact .contact-service-options input:focus-visible + span { outline:2px solid var(--blush); outline-offset:3px; }
 #contact .contact-brief textarea { min-height:9rem; resize:vertical; font-size:clamp(1.1rem,1.5vw,1.4rem); }
 #contact .form-field__meta { min-height:1rem; gap:1rem; color:rgba(255,233,239,.7); }
@@ -47,7 +52,9 @@
 #contact .form-footer { margin-top:2rem; gap:1.5rem; }
 #contact .form-footer p { color:rgba(255,233,239,.65); font-size:.78rem; max-width:14rem; line-height:1.5; margin:0; }
 #contact #contact-submit { display:inline-flex; justify-content:space-between; align-items:center; gap:2rem; min-height:58px; border:1px solid var(--rose); background:var(--rose); color:var(--burgundy); padding:1rem 1.4rem; font:700 .9rem var(--font-sans); cursor:pointer; transition:background .25s,color .25s,transform .2s; }
-#contact #contact-submit:hover { background:var(--blush); border-color:var(--blush); }
+#contact #contact-submit:hover:not(:disabled) { background:var(--blush); border-color:var(--blush); }
+#contact #contact-submit span:last-child { display:inline-block; transition:transform .25s ease; }
+@media (hover:hover) { #contact #contact-submit:hover:not(:disabled) span:last-child { transform:translate(3px,-3px); } }
 #contact #contact-submit:disabled { opacity:.65; cursor:wait; }
 #contact .form-status { color:var(--blush); border-color:var(--rose); background:rgba(223,80,127,.14); }
 #contact .form-status[hidden] { display:none; }

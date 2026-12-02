@@ -14,6 +14,7 @@ export function initFooterWordmark(): void {
   let renderer: THREE.WebGLRenderer | undefined;
   let scene: THREE.Scene, camera: THREE.OrthographicCamera, pivot: THREE.Group;
   let dimensions = new THREE.Vector3(1, 1, 1);
+  let renderedWidth = 0, renderedHeight = 0;
   const requestRender = (): void => { if (ready && visible && !document.hidden && !frame) frame = requestAnimationFrame(render); };
   function render(): void {
     frame = 0;
@@ -28,7 +29,10 @@ export function initFooterWordmark(): void {
     if (!renderer || !host) return;
     const width = host.clientWidth, height = host.clientHeight;
     if (!width || !height) return;
-    renderer.setSize(width,height,false);
+    if (width !== renderedWidth || height !== renderedHeight) {
+      renderer.setSize(width,height,false);
+      renderedWidth = width; renderedHeight = height;
+    }
     const aspect=width/height;
     const span=Math.max(dimensions.z/.73, dimensions.x/(aspect*.93));
     camera.left=-span*aspect/2; camera.right=span*aspect/2;
@@ -45,6 +49,9 @@ export function initFooterWordmark(): void {
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.25;
     renderer.domElement.className='site-footer__wordmark-canvas';
+    // Keep the canvas out of layout even if an older stylesheet is cached.
+    host.style.position='relative';
+    Object.assign(renderer.domElement.style, {position:'absolute', inset:'0', width:'100%', height:'100%', pointerEvents:'none', display:'block'});
     renderer.domElement.setAttribute('aria-hidden','true');
     host.appendChild(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', () => {host.classList.remove('has-footer-webgl'); ready=false; if(frame){cancelAnimationFrame(frame);frame=0;}});
