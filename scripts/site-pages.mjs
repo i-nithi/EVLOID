@@ -1,8 +1,8 @@
 export const pages = {
-  projects: { section: 'work', title: 'Our Work | EVLOID', description: 'Explore Evloid projects and digital experiences, from websites to engineering and developer tools.' },
-  services: { section: 'services', title: 'Services | EVLOID', description: 'Explore Evloid services for websites, web applications and Android development.' },
-  team: { section: 'founder', title: 'Our Team | EVLOID', description: 'Meet the people behind Evloid and the digital products they create.' },
-  contact: { section: 'contact', title: 'Contact | EVLOID', description: 'Contact Evloid to discuss your website, application or next digital project.' },
+  projects: { section: 'work', title: 'Software & Website Projects | Evloid', description: 'Explore Evloid’s websites, scientific portfolio, business software and developer tools, including Campion and KaiForge.', label: 'Our Work' },
+  services: { section: 'services', title: 'Web, App & AI Development Services | Evloid', description: 'Explore Evloid services for custom websites, full-stack and Android apps, AI integrations and business automation.', label: 'Services' },
+  team: { section: 'founder', title: 'Our Team & Founder | Evloid', description: 'Meet Evloid founder Antonius Jairus R and the team building digital products in Coimbatore, India.', label: 'Our Team' },
+  contact: { section: 'contact', title: 'Contact Evloid | Start a Software Project', description: 'Contact Evloid in Coimbatore to discuss a website, application, AI integration or automation project.', label: 'Start a project' },
 };
 
 export function renderPage(source, route) {
@@ -12,7 +12,22 @@ export function renderPage(source, route) {
   const match = source.match(new RegExp(`<section\\b[^>]*\\bid="${page.section}"[^>]*>[\\s\\S]*?<\\/section>`));
   if (!match) throw new Error(`Missing section ${page.section}`);
   const url = `https://evloid.com/${route}/`;
+  const graph = [{
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Evloid', item: 'https://evloid.com/' },
+      { '@type': 'ListItem', position: 2, name: page.label, item: url },
+    ],
+  }];
+  if (route === 'services') {
+    for (const [name, serviceType] of [
+      ['Websites And Portfolios', 'Custom website development'],
+      ['Web Applications', 'Full-stack web application development'],
+      ['Android Development', 'Android application development'],
+    ]) graph.push({ '@type': 'Service', name, serviceType, provider: { '@id': 'https://evloid.com/#organization' }, url });
+  }
   return source
+    .replace('</head>', `  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })}</script>\n</head>`)
     .replace(/(<main id="main-content">)[\s\S]*?(<\/main>)/, `$1\n    ${match[0]}\n  $2`)
     .replace('<body id="top">', `<body id="top" data-page="${route}">`)
     .replace(/<title>[^<]*<\/title>/, `<title>${page.title}</title>`)
