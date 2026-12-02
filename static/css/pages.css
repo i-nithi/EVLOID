@@ -1,0 +1,2 @@
+/* Standalone pages retain their section styling without the preceding hero. */
+body[data-page="projects"] .proof { margin-top: 0; }

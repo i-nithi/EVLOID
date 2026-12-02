@@ -181,14 +181,18 @@ function initScrollProgressAndNav(): void {
   updateScrollUI();
   window.addEventListener("scroll", updateScrollUI, { passive: true });
 
-  if (sections.length && navLinks.length && "IntersectionObserver" in window) {
+  const pageRoutes: Record<string, string> = {work: "/projects/", services: "/services/", founder: "/team/", contact: "/contact/"};
+  if (window.location.pathname !== "/") {
+    navLinks.forEach(link => link.classList.toggle("is-active", link.pathname.replace(/\/$/, "") === window.location.pathname.replace(/\/$/, "")));
+  }
+  if (window.location.pathname === "/" && sections.length && navLinks.length && "IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const id = entry.target.getAttribute("id");
           for (const link of navLinks) {
-            link.classList.toggle("is-active", link.getAttribute("href") === `#${id}`);
+            link.classList.toggle("is-active", link.getAttribute("href") === pageRoutes[id || ""]);
           }
         }
       },
@@ -329,7 +333,7 @@ function initSkillsWorkbench(): void {
       inspectorProjects.innerHTML = "";
       for (const slug of slugs) {
         const chip = document.createElement("a");
-        chip.href = `#project-${slug}`;
+        chip.href = `/projects/#project-${slug}`;
         chip.className = "skill-project-chip";
         chip.textContent = PROJECT_DISPLAY_NAMES[slug] || slug;
         inspectorProjects.appendChild(chip);
@@ -423,6 +427,11 @@ function initServicesAndContactForm(): void {
   const descCount = document.getElementById("description-count");
   const submitBtn = document.getElementById("contact-submit") as HTMLButtonElement | null;
   const statusBanner = document.getElementById("form-status");
+
+  // Preserve the selected package when navigating to the contact page.
+  const selectedService = new URLSearchParams(window.location.search).get("service");
+  const selectedOption = serviceOptions.find(input => input.value === selectedService);
+  if (selectedOption) selectedOption.checked = true;
 
   // Service tier pre-fill
   const serviceTriggers = document.querySelectorAll<HTMLElement>("[data-select-service]");
@@ -573,13 +582,12 @@ function initProofOfWork(): void {
   const mm = gsap.matchMedia();
   mm.add('(min-width: 901px) and (prefers-reduced-motion: no-preference)', () => {
     const hero = document.querySelector<HTMLElement>('#hero');
-    if (!hero) return;
     section.classList.add('is-cinematic');
     document.body.classList.add('has-spatial-work');
-    const heroContent = hero.querySelector<HTMLElement>('.hero__content');
-    const heroStage = hero.querySelector<HTMLElement>('.hero__stage');
-    const heroWordmark = hero.querySelector<HTMLElement>('.hero__wordmark-mask');
-    const heroScroll = hero.querySelector<HTMLElement>('.hero__scroll');
+    const heroContent = hero?.querySelector<HTMLElement>('.hero__content');
+    const heroStage = hero?.querySelector<HTMLElement>('.hero__stage');
+    const heroWordmark = hero?.querySelector<HTMLElement>('.hero__wordmark-mask');
+    const heroScroll = hero?.querySelector<HTMLElement>('.hero__scroll');
     const projects = gsap.utils.toArray<HTMLElement>('[data-project]', section);
     const frames = gsap.utils.toArray<HTMLElement>('.proof-frame', section);
     const backgrounds = gsap.utils.toArray<HTMLElement>('.proof-background', section);

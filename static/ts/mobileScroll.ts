@@ -8,6 +8,31 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
   let width = innerWidth;
   let resizeTimer = 0;
 
+  const setupStandaloneTeam = (): (() => void) | undefined => {
+    const carousel = document.querySelector<HTMLElement>('.team-carousel');
+    const track = carousel?.querySelector<HTMLElement>('.team-grid');
+    const members = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
+    if (!carousel || !track || members.length < 2 || innerWidth > 760 || innerHeight < 640) return;
+    const clearance = Math.max(80, Math.ceil((document.querySelector<HTMLElement>('.masthead')?.getBoundingClientRect().bottom || 76) + 4));
+    carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
+    carousel.classList.add('is-pinned-carousel');
+    const wrapper = document.createElement('div'); wrapper.className = 'mobile-scroll-team';
+    wrapper.style.setProperty('--team-nav-clearance', `${clearance}px`);
+    wrapper.style.setProperty('--mobile-scroll-pages', String(members.length - 1));
+    carousel.before(wrapper); wrapper.append(carousel);
+    let frame = 0;
+    const render = (): void => {
+      frame = 0;
+      const unit = (wrapper.clientHeight - (carousel.clientHeight)) / (members.length - 1);
+      if (!unit) return;
+      const progress = Math.max(0, Math.min(1, (clearance - wrapper.getBoundingClientRect().top) / (unit * (members.length - 1))));
+      track.style.transform = `translate3d(${-progress * (track.scrollWidth - carousel.clientWidth)}px,0,0)`;
+    };
+    const schedule = (): void => {if (!frame) frame = requestAnimationFrame(render);};
+    window.addEventListener('scroll', schedule, {passive:true}); render();
+    return () => {window.removeEventListener('scroll', schedule); cancelAnimationFrame(frame); wrapper.before(carousel); wrapper.remove(); track.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');};
+  };
+
   const setup = (): void => {
     dispose?.();
     dispose = undefined;
@@ -20,7 +45,10 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const lab = document.querySelector<HTMLElement>('[data-lab]');
     const labWindow = lab?.querySelector<HTMLElement>('[data-lab-window]');
     const labTrack = lab?.querySelector<HTMLElement>('[data-lab-track]');
-    if (!hero || !section || !stage || !panel || !label || !lab || !labWindow || !labTrack) return;
+    if (!section || !stage || !panel || !label || !lab || !labWindow || !labTrack) {
+      if (!section && document.querySelector('.team-carousel')) dispose = setupStandaloneTeam();
+      return;
+    }
 
     const wrap = (element: HTMLElement, name: string): HTMLElement => {
       const wrapper = document.createElement('div');
@@ -42,10 +70,10 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const left = projects[0]?.querySelector<HTMLElement>('.proof-project__left');
     const right = projects[0]?.querySelector<HTMLElement>('.proof-project__right');
     const bottom = section.querySelector<HTMLElement>('.proof-bottom');
-    const heroContent = hero.querySelector<HTMLElement>('.hero__content');
-    const heroStage = hero.querySelector<HTMLElement>('.hero__stage');
-    const heroWordmark = hero.querySelector<HTMLElement>('.hero__wordmark-mask');
-    const heroScroll = hero.querySelector<HTMLElement>('.hero__scroll');
+    const heroContent = hero?.querySelector<HTMLElement>('.hero__content');
+    const heroStage = hero?.querySelector<HTMLElement>('.hero__stage');
+    const heroWordmark = hero?.querySelector<HTMLElement>('.hero__wordmark-mask');
+    const heroScroll = hero?.querySelector<HTMLElement>('.hero__scroll');
     section.classList.add('is-cinematic');
     document.body.classList.add('has-spatial-work');
     workWrap.style.setProperty('--mobile-scroll-pages', String(projects.length));

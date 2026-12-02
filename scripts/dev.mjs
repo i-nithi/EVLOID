@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { context } from 'esbuild';
 import { web3FormsConfigScript } from './web3forms-config.mjs';
+import { pages, renderPage, sitemap } from './site-pages.mjs';
 
 const ROOT = process.cwd();
 const HOST = process.env.HOST || '127.0.0.1';
@@ -127,6 +128,15 @@ const server = http.createServer(async (req, res) => {
   if (req.url?.split('?')[0] === '/static/js/web3forms-config.js') {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : web3FormsConfigScript());
+    return;
+  }
+
+  const pathname = (req.url || '/').split('?')[0];
+  const route = pathname.replace(/^\/+|\/+$/g, '');
+  if (Object.hasOwn(pages, route) || pathname === '/sitemap.xml') {
+    const content = pathname === '/sitemap.xml' ? sitemap() : renderPage(await fs.promises.readFile('index.html', 'utf8'), route);
+    res.writeHead(200, { 'Content-Type': pathname === '/sitemap.xml' ? 'application/xml; charset=utf-8' : 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(req.method === 'HEAD' ? undefined : content);
     return;
   }
 
