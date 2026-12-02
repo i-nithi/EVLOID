@@ -1,7 +1,7 @@
 /* Connect and footer: an editorial composition in the three brand colours. */
 #contact, .site-footer { --burgundy:#190910; --rose:#DF507F; --blush:#FFE9EF; color:var(--blush); background:var(--burgundy); }
 #contact { position:relative; isolation:isolate; overflow:hidden; padding:clamp(6rem,10vw,10rem) 0 clamp(6rem,10vw,10rem); }
-#contact::before { content:""; position:absolute; z-index:-2; inset:0; pointer-events:none; background:radial-gradient(ellipse at var(--contact-x, 20%) var(--contact-y, 20%), rgba(223,80,127,.19), transparent 42%), radial-gradient(ellipse at 90% 90%, rgba(223,80,127,.09), transparent 45%); }
+#contact::before { content:""; position:absolute; z-index:-2; inset:0; pointer-events:none; background:radial-gradient(ellipse at 20% 20%, rgba(223,80,127,.19), transparent 42%), radial-gradient(ellipse at 90% 90%, rgba(223,80,127,.09), transparent 45%); }
 #contact::after { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; opacity:.12; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .875 0 0 0 0 .314 0 0 0 0 .498 0 0 0 .28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 #contact .contact-editorial { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.84fr); gap:clamp(4rem,9vw,11rem); align-items:start; }
 #contact .contact-intro { min-width:0; }

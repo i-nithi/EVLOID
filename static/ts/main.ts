@@ -376,11 +376,6 @@ function initServicesAndContactForm(): void {
       revealItems.forEach((item) => { item.classList.add('contact-will-reveal'); observer.observe(item); });
     }
     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      contact.addEventListener('pointermove', (event) => {
-        const rect = contact.getBoundingClientRect();
-        contact.style.setProperty('--contact-x', `${(event.clientX - rect.left) / rect.width * 100}%`);
-        contact.style.setProperty('--contact-y', `${(event.clientY - rect.top) / rect.height * 100}%`);
-      }, { passive: true });
       const button = document.getElementById('contact-submit');
       button?.addEventListener('pointermove', (event) => {
         const rect = button.getBoundingClientRect();
