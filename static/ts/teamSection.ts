@@ -4,6 +4,111 @@ import { isMobilePerformanceTarget } from './mobilePerformance';
 
 gsap.registerPlugin(ScrollTrigger);
 
+/** In-flow, touch-first carousel for contributor cards on phones only. */
+function initMobileTeamCarousel(section: HTMLElement): void {
+  const media = matchMedia('(max-width: 760px)');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let cleanup: (() => void) | undefined;
+
+  const setup = (): void => {
+    cleanup?.();
+    cleanup = undefined;
+    if (!media.matches) return;
+
+    const carousel = section.querySelector<HTMLElement>('.team-carousel');
+    const track = carousel?.querySelector<HTMLElement>('.team-grid');
+    const cards = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
+    const previous = carousel?.querySelector<HTMLButtonElement>('[data-team-carousel-prev]');
+    const next = carousel?.querySelector<HTMLButtonElement>('[data-team-carousel-next]');
+    const pagination = carousel?.querySelector<HTMLElement>('[data-team-carousel-pagination]');
+    if (!carousel || !track || cards.length < 2 || !previous || !next || !pagination) return;
+
+    let active = 0;
+    let visible = false;
+    let interacting = false;
+    let timer = 0;
+    let touchStartX: number | null = null;
+    const dots = cards.map((card, index) => {
+      const button = document.createElement('button');
+      const name = card.querySelector<HTMLElement>('.team-card__name')?.textContent?.trim() || `Team member ${index + 1}`;
+      button.type = 'button';
+      button.setAttribute('aria-label', `Show ${name}`);
+      button.addEventListener('click', () => go(index, true));
+      pagination.append(button);
+      return button;
+    });
+
+    const stopAutoplay = (): void => { window.clearTimeout(timer); timer = 0; };
+    const scheduleAutoplay = (): void => {
+      stopAutoplay();
+      if (!visible || interacting || reducedMotion.matches) return;
+      timer = window.setTimeout(() => go((active + 1) % cards.length), 5000);
+    };
+    const render = (): void => {
+      track.style.transform = `translate3d(${-active * carousel.clientWidth}px, 0, 0)`;
+      cards.forEach((card, index) => card.setAttribute('aria-hidden', String(index !== active)));
+      dots.forEach((dot, index) => {
+        if (index === active) dot.setAttribute('aria-current', 'true');
+        else dot.removeAttribute('aria-current');
+      });
+    };
+    const go = (index: number, manual = false): void => {
+      active = (index + cards.length) % cards.length;
+      render();
+      if (manual) interacting = false;
+      scheduleAutoplay();
+    };
+    const beginInteraction = (): void => { interacting = true; stopAutoplay(); };
+    const endInteraction = (): void => { interacting = false; scheduleAutoplay(); };
+    const onPrevious = (): void => go(active - 1, true);
+    const onNext = (): void => go(active + 1, true);
+    const onPointerDown = (event: PointerEvent): void => { if (event.pointerType === 'touch') { touchStartX = event.clientX; beginInteraction(); } };
+    const onPointerUp = (event: PointerEvent): void => {
+      if (touchStartX === null) return;
+      const delta = event.clientX - touchStartX;
+      touchStartX = null;
+      if (Math.abs(delta) > 42) go(active + (delta < 0 ? 1 : -1), true);
+      else endInteraction();
+    };
+    const onPointerCancel = (): void => { touchStartX = null; endInteraction(); };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) scheduleAutoplay(); else stopAutoplay();
+    }, {threshold: 0.2});
+    const resizeObserver = new ResizeObserver(render);
+    const onVisibilityChange = (): void => { if (document.hidden) stopAutoplay(); else scheduleAutoplay(); };
+
+    previous.addEventListener('click', onPrevious);
+    next.addEventListener('click', onNext);
+    carousel.addEventListener('pointerdown', onPointerDown, {passive: true});
+    carousel.addEventListener('pointerup', onPointerUp, {passive: true});
+    carousel.addEventListener('pointercancel', onPointerCancel, {passive: true});
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    observer.observe(carousel);
+    resizeObserver.observe(carousel);
+    render();
+
+    cleanup = () => {
+      stopAutoplay();
+      observer.disconnect();
+      resizeObserver.disconnect();
+      previous.removeEventListener('click', onPrevious);
+      next.removeEventListener('click', onNext);
+      carousel.removeEventListener('pointerdown', onPointerDown);
+      carousel.removeEventListener('pointerup', onPointerUp);
+      carousel.removeEventListener('pointercancel', onPointerCancel);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      dots.forEach(dot => dot.remove());
+      cards.forEach(card => card.removeAttribute('aria-hidden'));
+      track.style.removeProperty('transform');
+    };
+  };
+
+  media.addEventListener('change', setup);
+  reducedMotion.addEventListener('change', setup);
+  setup();
+}
+
 /**
  * Lightweight monochrome particle-wave canvas and staggered GSAP reveals
  * for the Meet Our Team section.
@@ -14,6 +119,7 @@ export function initTeamSection(): void {
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile = isMobilePerformanceTarget();
+  initMobileTeamCarousel(section);
 
   // GSAP Entrance Animations
   if (!reduced) {

@@ -7,35 +7,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
   let dispose: (() => void) | undefined;
   let resizeTimer = 0;
 
-  const setupStandaloneTeam = (): (() => void) | undefined => {
-    const carousel = document.querySelector<HTMLElement>('.team-carousel');
-    const track = carousel?.querySelector<HTMLElement>('.team-grid');
-    const members = track ? Array.from(track.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
-    if (!carousel || !track || members.length < 2 || innerWidth > 760) return;
-    const clearance = Math.max(80, Math.ceil((document.querySelector<HTMLElement>('.masthead')?.getBoundingClientRect().bottom || 76) + 4));
-    carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
-    carousel.classList.add('is-pinned-carousel');
-    const wrapper = document.createElement('div'); wrapper.className = 'mobile-scroll-team';
-    wrapper.style.setProperty('--team-nav-clearance', `${clearance}px`);
-    carousel.before(wrapper); wrapper.append(carousel);
-    let frame = 0;
-    const measure = (): {distance: number; scrollDistance: number} => {
-      const distance = Math.max(0, track.scrollWidth - carousel.clientWidth);
-      wrapper.style.height = `${carousel.offsetHeight + distance}px`;
-      return {distance, scrollDistance: Math.max(0, wrapper.offsetHeight - carousel.offsetHeight)};
-    };
-    const render = (): void => {
-      frame = 0;
-      const {distance, scrollDistance} = measure();
-      if (!scrollDistance) return;
-      const progress = Math.max(0, Math.min(1, (clearance - wrapper.getBoundingClientRect().top) / scrollDistance));
-      track.style.transform = `translate3d(${-progress * distance}px,0,0)`;
-    };
-    const schedule = (): void => {if (!frame) frame = requestAnimationFrame(render);};
-    window.addEventListener('scroll', schedule, {passive:true}); render();
-    return () => {window.removeEventListener('scroll', schedule); cancelAnimationFrame(frame); wrapper.style.removeProperty('height'); wrapper.before(carousel); wrapper.remove(); track.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');};
-  };
-
   const setup = (): void => {
     dispose?.();
     dispose = undefined;
@@ -48,10 +19,7 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const lab = document.querySelector<HTMLElement>('[data-lab]');
     const labWindow = lab?.querySelector<HTMLElement>('[data-lab-window]');
     const labTrack = lab?.querySelector<HTMLElement>('[data-lab-track]');
-    if (!section || !stage || !panel || !label || !lab || !labWindow || !labTrack) {
-      if (!section && document.querySelector('.team-carousel')) dispose = setupStandaloneTeam();
-      return;
-    }
+    if (!section || !stage || !panel || !label || !lab || !labWindow || !labTrack) return;
 
     const wrap = (element: HTMLElement, name: string): HTMLElement => {
       const wrapper = document.createElement('div');
@@ -102,18 +70,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const labIndicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
     const labWrap = panels.length > 1 ? wrap(labWindow, 'mobile-scroll-lab') : null;
     if (labWrap) lab.classList.add('is-mobile-cinematic');
-    const carousel = document.querySelector<HTMLElement>('.team-carousel');
-    const teamTrack = carousel?.querySelector<HTMLElement>('.team-grid');
-    const members = teamTrack ? Array.from(teamTrack.querySelectorAll<HTMLElement>('[data-team-card]')) : [];
-    let teamWrap: HTMLElement | null = null;
-    let clearance = 80;
-    if (carousel && teamTrack && members.length > 1 && innerWidth <= 760) {
-      clearance = Math.max(80, Math.ceil((document.querySelector<HTMLElement>('.masthead')?.getBoundingClientRect().bottom || 76) + 4));
-      carousel.style.setProperty('--team-nav-clearance', `${clearance}px`);
-      carousel.classList.add('is-pinned-carousel');
-      teamWrap = wrap(carousel, 'mobile-scroll-team');
-      teamWrap.style.setProperty('--team-nav-clearance', `${clearance}px`);
-    }
     let active = -1;
     let frame = 0;
     const clamp = (n: number, max: number): number => Math.max(0, Math.min(max, n));
@@ -130,9 +86,7 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       if (!unit) return;
       const workPosition = clamp(-workWrap.getBoundingClientRect().top / unit, projects.length - 1);
       const labGeometry = labWrap ? measureHorizontal(labWrap, labWindow, labTrack) : null;
-      const teamGeometry = teamWrap && teamTrack && carousel ? measureHorizontal(teamWrap, carousel, teamTrack) : null;
       const labProgressValue = labGeometry?.scrollDistance ? clamp(-labWrap!.getBoundingClientRect().top / labGeometry.scrollDistance, 1) : 0;
-      const teamProgressValue = teamGeometry?.scrollDistance ? clamp((clearance - teamWrap!.getBoundingClientRect().top) / teamGeometry.scrollDistance, 1) : 0;
       const index = Math.min(projects.length - 1, Math.round(workPosition));
       if (index !== active) {
         active = index;
@@ -154,7 +108,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
         lab.classList.toggle('mobile-room-light',room >= 2);
         if (labProgress) labProgress.style.transform = `scaleX(${.25 + labProgressValue * .75})`;
       }
-      if (teamWrap && teamTrack) teamTrack.style.transform = `translate3d(${-(teamGeometry?.distance ?? 0) * teamProgressValue}px,0,0)`;
     };
     const schedule = (): void => { if (!frame) frame = requestAnimationFrame(render); };
     window.addEventListener('scroll', schedule, {passive:true});
@@ -168,7 +121,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       gsap.set([section,panel,label,backgroundLayer,film,left,right,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});
       section.classList.remove('is-cinematic','proof--light-background'); document.body.classList.remove('has-spatial-work');
       if (labWrap) { labWrap.style.removeProperty('height'); unwrap(labWrap,labWindow); labTrack.style.removeProperty('transform'); labProgress?.style.removeProperty('transform'); lab.classList.remove('is-mobile-cinematic','mobile-room-light'); if (labIndicator) labIndicator.textContent='01 / 02'; }
-      if (teamWrap && carousel && teamTrack) {teamWrap.style.removeProperty('height'); unwrap(teamWrap,carousel); teamTrack.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');}
       unwrap(workWrap,stage);
     };
   };
