@@ -24,7 +24,7 @@
   <meta name="application-name" content="EVLOID" />
   <meta name="apple-mobile-web-app-title" content="EVLOID" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://evloid.com/#organization","name":"EVLOID","url":"https://evloid.com/","logo":"https://evloid.com/static/img/evloid-favicon-192.png","description":"Software Engineering, Artificial Intelligence & Digital Innovation. Software. Intelligence. Innovation.","email":"antoniusjairus@evloid.com","telephone":"+919443385650","founder":{"@type":"Person","name":"Antonius Jairus R"},"address":{"@type":"PostalAddress","addressLocality":"Coimbatore","addressRegion":"Tamil Nadu","addressCountry":"IN"},"sameAs":["https://github.com/antoniusjairus4","https://www.linkedin.com/in/antoniusjairus4"]},{"@type":"WebSite","@id":"https://evloid.com/#website","url":"https://evloid.com/","name":"EVLOID","alternateName":"Evloid","description":"Beyond Ordinary.","publisher":{"@id":"https://evloid.com/#organization"}},{"@type":"WebPage","@id":"https://evloid.com/#webpage","url":"https://evloid.com/","name":"Evloid — Software Engineering & AI Solutions","isPartOf":{"@id":"https://evloid.com/#website"},"about":{"@id":"https://evloid.com/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://evloid.com/#organization","name":"EVLOID","url":"https://evloid.com/","logo":"https://evloid.com/static/img/evloid-social.png","slogan":"Beyond Ordinary.","description":"EVLOID provides software engineering, AI integration, intelligent automation and premium digital innovation services.","email":"antoniusjairus@evloid.com","telephone":"+919443385650","contactPoint":{"@type":"ContactPoint","telephone":"+919443385650","email":"antoniusjairus@evloid.com","contactType":"project inquiries","availableLanguage":"en"},"founder":{"@type":"Person","name":"Antonius Jairus R"},"address":{"@type":"PostalAddress","addressLocality":"Coimbatore","addressRegion":"Tamil Nadu","addressCountry":"IN"},"areaServed":{"@type":"Country","name":"India"},"knowsAbout":["Software engineering","Custom software development","Full-stack applications","Android applications","Artificial intelligence integration","Intelligent automation","Digital experiences","UI/UX engineering"],"hasOfferCatalog":{"@type":"OfferCatalog","name":"EVLOID services","itemListElement":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Custom software engineering","serviceType":"Custom software development, full-stack applications, Android applications and business systems"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"AI integration and intelligent automation","serviceType":"AI integrations, intelligent automation and AI workflow management"}},{"@type":"Offer","itemOffered":{"@type":"Service","name":"Digital experiences","serviceType":"Premium website development, UI/UX engineering and interactive digital experiences"}}]},"sameAs":["https://github.com/antoniusjairus4","https://www.linkedin.com/in/antoniusjairus4"]},{"@type":"WebSite","@id":"https://evloid.com/#website","url":"https://evloid.com/","name":"EVLOID","alternateName":"Evloid","description":"EVLOID delivers software engineering, AI integration, intelligent automation and premium digital innovation services.","publisher":{"@id":"https://evloid.com/#organization"}},{"@type":"WebPage","@id":"https://evloid.com/#webpage","url":"https://evloid.com/","name":"Evloid — Software Engineering & AI Solutions","isPartOf":{"@id":"https://evloid.com/#website"},"about":{"@id":"https://evloid.com/#organization"}}]}</script>
   <link rel="preload" href="/static/fonts/orbitron-900-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="canonical" href="https://evloid.com/" />
   <meta property="og:url" content="https://evloid.com/" />
@@ -38,8 +38,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
-    rel="stylesheet"
+    rel="preload" as="style" onload="this.onload=null;this.rel='stylesheet'"
   />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="/static/css/tokens.css" />
   <link rel="stylesheet" href="/static/css/layout.css" />
   <link rel="stylesheet" href="/static/css/sections.css" />
@@ -106,7 +107,7 @@
   </header>
 
   <!-- Mobile Navigation Overlay -->
-  <div class="mobile-drawer" id="mobile-drawer" aria-hidden="true" inert>
+  <div class="mobile-drawer" id="mobile-drawer" inert>
     <nav aria-label="Mobile navigation">
       <ul class="mobile-drawer__list">
         <li><a href="/projects/" data-drawer-link>Our Work <span>01</span></a></li>
@@ -230,9 +231,9 @@
           </article>
           </div>
           <div class="lab-progress" aria-hidden="true"><span>01 / 02</span><div><i data-lab-progress></i></div><span>ENGINEERING EXHIBITION</span></div>
-          <div class="lab-carousel__controls" aria-label="Inside the Lab carousel controls">
+          <div class="lab-carousel__controls" role="group" aria-label="Inside the Lab carousel controls">
             <button class="lab-carousel__button" type="button" data-lab-carousel-prev aria-label="Previous Lab panel">←</button>
-            <div class="lab-carousel__pagination" data-lab-carousel-pagination aria-label="Choose a Lab panel"></div>
+            <div class="lab-carousel__pagination" data-lab-carousel-pagination role="group" aria-label="Choose a Lab panel"></div>
             <button class="lab-carousel__button" type="button" data-lab-carousel-next aria-label="Next Lab panel">→</button>
           </div>
         </div>
@@ -481,7 +482,7 @@
               </p>
 
               <div class="team-lead__footer">
-                <div class="team-socials" aria-label="Antonius Jairus social links">
+                <div class="team-socials" role="group" aria-label="Antonius Jairus social links">
                   <a
                     href="https://github.com/antoniusjairus4"
                     target="_blank"
@@ -663,11 +664,11 @@
             </div>
           </article>
         </div>
-        <div class="team-carousel__controls" aria-label="Team member carousel controls">
+        <div class="team-carousel__controls" role="group" aria-label="Team member carousel controls">
           <button class="team-carousel__button" type="button" data-team-carousel-prev aria-label="Previous team member">
             <span aria-hidden="true">←</span>
           </button>
-          <div class="team-carousel__pagination" data-team-carousel-pagination aria-label="Choose a team member"></div>
+          <div class="team-carousel__pagination" data-team-carousel-pagination role="group" aria-label="Choose a team member"></div>
           <button class="team-carousel__button" type="button" data-team-carousel-next aria-label="Next team member">
             <span aria-hidden="true">→</span>
           </button>

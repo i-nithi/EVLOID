@@ -75,7 +75,7 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       if (index !== active) {
         active = index;
         section.classList.toggle('proof--light-background', projects[index]?.id === 'project-rajamanickam-chit-fund');
-        projects.forEach((project, i) => { project.classList.toggle('is-active', i === index); project.setAttribute('aria-hidden', String(i !== index)); project.inert = i !== index; gsap.set(project,{opacity:i === index ? 1 : 0,y:i === index ? 0 : 12}); });
+        projects.forEach((project, i) => { project.classList.toggle('is-active', i === index); project.inert = i !== index; gsap.set(project,{opacity:i === index ? 1 : 0,y:i === index ? 0 : 12}); });
         anchors.forEach(({link}, i) => { link.classList.toggle('is-active',i === index); if (i === index) link.setAttribute('aria-current','true'); else link.removeAttribute('aria-current'); });
         if (counter) counter.textContent = String(index + 1).padStart(2,'0');
         if (progressBar) progressBar.style.width = `${(index + 1) / projects.length * 100}%`;
@@ -94,7 +94,7 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       cancelAnimationFrame(frame);
       setHeroProgress(0);
       anchors.forEach(({button,link,target}) => {link.replaceWith(button); target.remove();});
-      projects.forEach(p => {p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});});
+      projects.forEach(p => {p.inert=false;p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});});
       gsap.set([section,panel,label,backgroundLayer,film,left,right,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});
       section.classList.remove('is-cinematic','proof--light-background'); document.body.classList.remove('has-spatial-work');
       unwrap(workWrap,stage);
@@ -158,7 +158,6 @@ export function initMobileLabScroll(): void {
       track.style.transform = `translate3d(${-active * viewport.clientWidth}px,0,0)`;
       panels.forEach((panel, index) => {
         const inactive = index !== active;
-        panel.setAttribute('aria-hidden', String(inactive));
         panel.inert = inactive;
       });
       dots.forEach((dot, index) => index === active ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
@@ -208,7 +207,7 @@ export function initMobileLabScroll(): void {
       viewport.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       dots.forEach(dot => dot.remove());
-      panels.forEach(panel => { panel.removeAttribute('aria-hidden'); panel.inert = false; });
+      panels.forEach(panel => { panel.inert = false; });
       track.style.removeProperty('transform');
       lab.classList.remove('is-mobile-carousel', 'mobile-room-light');
       if (indicator) indicator.textContent = '01 / 04';

@@ -261,7 +261,6 @@ function initMobileMenu(): void {
 
   const setOpen = (open: boolean): void => {
     toggle.setAttribute("aria-expanded", String(open));
-    drawer.setAttribute("aria-hidden", String(!open));
     drawer.classList.toggle("is-open", open);
     drawer.inert = !open;
     document.body.style.overflow = open ? "hidden" : "";
@@ -625,7 +624,7 @@ function initProofOfWork(): void {
       if (index === active) return;
       active = index;
       section.classList.toggle('proof--light-background', projects[index]?.id === 'project-rajamanickam-chit-fund');
-      projects.forEach((project, i) => { project.classList.toggle('is-active', i === index); project.setAttribute('aria-hidden', String(i !== index)); project.inert = i !== index; gsap.set(project, {opacity: i === index ? 1 : 0, y: i === index ? 0 : 12}); });
+      projects.forEach((project, i) => { project.classList.toggle('is-active', i === index); project.inert = i !== index; gsap.set(project, {opacity: i === index ? 1 : 0, y: i === index ? 0 : 12}); });
       buttons.forEach((button, i) => {button.classList.toggle('is-active', i === index); if(i === index) button.setAttribute('aria-current','true'); else button.removeAttribute('aria-current');});
       if(counter) counter.textContent = String(index + 1).padStart(2, '0');
       if(progress) progress.style.width = `${(index + 1) / projects.length * 100}%`;
@@ -670,7 +669,7 @@ function initProofOfWork(): void {
     };
     if (!mobileQuality) window.addEventListener('resize', refreshSpatialLayout);
     ScrollTrigger.refresh();
-    return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); trigger.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
+    return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); trigger.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
   });
 }
 document.addEventListener('DOMContentLoaded', initProofOfWork);

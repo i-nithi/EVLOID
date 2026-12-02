@@ -13,7 +13,8 @@ export function renderPage(source, route) {
   const match = source.match(new RegExp(`<section\\b[^>]*\\bid="${page.section}"[^>]*>[\\s\\S]*?<\\/section>`));
   if (!match) throw new Error(`Missing section ${page.section}`);
   const url = `https://evloid.com/${route}/`;
-  const graph = [{ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: page.title, description: page.description, isPartOf: {'@id':'https://evloid.com/#website'}, about: {'@id':'https://evloid.com/#organization'} }, {
+  const pageTypes = { contact: 'ContactPage', team: 'AboutPage', projects: 'CollectionPage', labs: 'CollectionPage', services: 'CollectionPage' };
+  const graph = [{ '@type': pageTypes[route] || 'WebPage', '@id': `${url}#webpage`, url, name: page.title, description: page.description, isPartOf: {'@id':'https://evloid.com/#website'}, about: {'@id':'https://evloid.com/#organization'} }, {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Evloid', item: 'https://evloid.com/' },
