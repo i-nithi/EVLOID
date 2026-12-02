@@ -165,7 +165,7 @@
   height: 100%;
   display: block;
   object-fit: cover;
-  object-position: center 18%;
+  object-position: center 8%;
   filter: contrast(1.03) saturate(1.02);
   transition: transform 650ms cubic-bezier(0.16, 1, 0.3, 1), filter 450ms ease;
 }
