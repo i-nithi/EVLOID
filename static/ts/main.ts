@@ -624,52 +624,10 @@ function initProofOfWork(): void {
     positionFrames(0);
     backgrounds.forEach((bg, i) => gsap.set(bg, {opacity:i===0?1:0}));
     setActive(0);
-    gsap.set(section, {pointerEvents:'none'});
-    const transition = gsap.timeline({
-      defaults: {ease:'none'},
-      scrollTrigger: {
-        trigger: hero, start:'top top', end:()=>`+=${window.innerHeight}`,
-        pin:true, pinSpacing:true, scrub:true, anticipatePin: mobileQuality ? 0 : 1,
-        refreshPriority:2, invalidateOnRefresh:true,
-        onToggle: updateMobilePinAnchoring,
-        onRefresh() { if (mobileQuality && hero.parentElement?.classList.contains('pin-spacer')) hero.parentElement.classList.add('mobile-full-viewport-pin'); },
-        onUpdate(self) {
-          // The solid work surface, rather than opacity, hides the outgoing scene.
-          heroSculptureController?.setScrollProgress(self.progress * .16);
-          section.style.pointerEvents = self.progress > .98 ? 'auto' : 'none';
-        },
-      },
-    });
-    if (heroContent) transition.to(heroContent, {scale:.9, y:-20, transformOrigin:'35% 50%', duration:.72}, 0);
-    if (heroStage) transition.to(heroStage, {scale:.96, y:-20, transformOrigin:'50% 50%', duration:.78}, 0);
-    if (heroWordmark) transition.to(heroWordmark, {scale:.96, y:-20, transformOrigin:'50% 50%', duration:.78}, 0);
-    if (heroScroll) transition.to(heroScroll, {opacity:0, duration:.15}, 0);
-    transition.fromTo(panel,
-      {rotationX:5, scaleY:.985, transformPerspective:1600, transformOrigin:'50% 0%'},
-      {rotationX:0, scaleY:1, duration:.43}, .25);
-    if (backgroundLayer) transition.fromTo(backgroundLayer, {opacity:0}, {opacity:1, duration:.55}, .2);
-    if (film) transition.fromTo(film,
-      {opacity:0, y:48, scale:.96, ...(mobileQuality ? {} : {filter:'blur(5px)'})},
-      {opacity:1, y:0, scale:1, ...(mobileQuality ? {} : {filter:'blur(0px)'}), duration:.22}, .59);
-    transition.fromTo(label,
-      {clipPath:'inset(0 0 100% 0)', y:18},
-      {clipPath:'inset(0 0 0% 0)', y:0, duration:.2}, .61);
-    if (firstLeft) transition.fromTo(firstLeft,
-      {clipPath:'inset(0 0 100% 0)', y:28},
-      {clipPath:'inset(0 0 0% 0)', y:0, duration:.22}, .7);
-    if (firstRight) transition.fromTo(firstRight,
-      {clipPath:'inset(0 0 100% 0)', y:30},
-      {clipPath:'inset(0 0 0% 0)', y:0, duration:.2}, .76);
-    if (bottom) transition.fromTo(bottom,
-      {clipPath:'inset(0 0 100% 0)', y:18},
-      {clipPath:'inset(0 0 0% 0)', y:0, duration:.12}, .88);
-
     // Project navigation begins only after the architectural entry completes.
     const trigger = ScrollTrigger.create({trigger: stage, start:'top top', end: () => `+=${window.innerHeight * (projects.length - 1)}`, pin:true, scrub:true,
       onToggle: updateMobilePinAnchoring,
       onRefresh: () => { frameTravel = window.innerHeight; if (mobileQuality && stage.parentElement?.classList.contains('pin-spacer')) stage.parentElement.classList.add('mobile-full-viewport-pin'); },
-      onEnter: () => transition.progress(1),
-      onEnterBack: () => transition.progress(1),
       onUpdate(self) {
       const position = self.progress * (projects.length-1);
       const index = Math.min(projects.length-1, Math.round(position));
@@ -685,7 +643,7 @@ function initProofOfWork(): void {
     };
     if (!mobileQuality) window.addEventListener('resize', refreshSpatialLayout);
     ScrollTrigger.refresh();
-    return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); removeMobilePinAnchoring(transition.scrollTrigger); trigger.kill(); transition.scrollTrigger?.kill(); transition.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
+    return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); trigger.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
   });
 }
 document.addEventListener('DOMContentLoaded', initProofOfWork);

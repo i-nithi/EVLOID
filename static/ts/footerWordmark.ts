@@ -8,7 +8,9 @@ export function initFooterWordmark(): void {
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let visible = false, started = false, ready = false, frame = 0;
-  let targetX = 0, targetY = 0, currentX = 0, currentY = 0;
+  // A slight resting angle reveals the separated plates while keeping the face readable.
+  const restX = -.13, restY = .10;
+  let targetX = restX, targetY = restY, currentX = restX, currentY = restY;
   let renderer: THREE.WebGLRenderer | undefined;
   let scene: THREE.Scene, camera: THREE.OrthographicCamera, pivot: THREE.Group;
   let dimensions = new THREE.Vector3(1, 1, 1);
@@ -28,7 +30,7 @@ export function initFooterWordmark(): void {
     if (!width || !height) return;
     renderer.setSize(width,height,false);
     const aspect=width/height;
-    const span=Math.max(dimensions.z/.80, dimensions.x/(aspect*.96));
+    const span=Math.max(dimensions.z/.73, dimensions.x/(aspect*.93));
     camera.left=-span*aspect/2; camera.right=span*aspect/2;
     camera.top=span/2; camera.bottom=-span/2; camera.updateProjectionMatrix();
     requestRender();
@@ -66,11 +68,11 @@ export function initFooterWordmark(): void {
     if (finePointer && !reduced) {
       host.addEventListener('pointermove', event => {
         const r=host.getBoundingClientRect();
-        targetX=THREE.MathUtils.clamp(((event.clientX-r.left)/r.width-.5)*.36,-.18,.18);
-        targetY=THREE.MathUtils.clamp(((event.clientY-r.top)/r.height-.5)*.20,-.10,.10);
+        targetX=THREE.MathUtils.clamp(restX + ((event.clientX-r.left)/r.width-.5)*.40,-.33,.07);
+        targetY=THREE.MathUtils.clamp(restY + ((event.clientY-r.top)/r.height-.5)*.24,-.02,.22);
         requestRender();
       }, {passive:true});
-      host.addEventListener('pointerleave', () => {targetX=0;targetY=0;requestRender();});
+      host.addEventListener('pointerleave', () => {targetX=restX;targetY=restY;requestRender();});
     }
   }
   new IntersectionObserver(entries => {

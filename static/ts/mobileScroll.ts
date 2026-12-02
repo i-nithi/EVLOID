@@ -30,7 +30,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       return wrapper;
     };
     const unwrap = (wrapper: HTMLElement, element: HTMLElement): void => { wrapper.before(element); wrapper.remove(); };
-    const heroWrap = wrap(hero, 'mobile-scroll-hero');
     const workWrap = wrap(stage, 'mobile-scroll-work');
     const projects = Array.from(section.querySelectorAll<HTMLElement>('[data-project]'));
     const frames = Array.from(section.querySelectorAll<HTMLElement>('.proof-frame'));
@@ -50,19 +49,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     section.classList.add('is-cinematic');
     document.body.classList.add('has-spatial-work');
     workWrap.style.setProperty('--mobile-scroll-pages', String(projects.length));
-    const transition = gsap.timeline({paused:true, defaults:{ease:'none'}});
-    if (heroContent) transition.to(heroContent,{scale:.9,y:-20,transformOrigin:'35% 50%',duration:.72},0);
-    if (heroStage) transition.to(heroStage,{scale:.96,y:-20,transformOrigin:'50% 50%',duration:.78},0);
-    if (heroWordmark) transition.to(heroWordmark,{scale:.96,y:-20,transformOrigin:'50% 50%',duration:.78},0);
-    if (heroScroll) transition.to(heroScroll,{opacity:0,duration:.15},0);
-    transition.fromTo(panel,{rotationX:5,scaleY:.985,transformPerspective:1600,transformOrigin:'50% 0%'},{rotationX:0,scaleY:1,duration:.43},.25);
-    if (backgroundLayer) transition.fromTo(backgroundLayer,{opacity:0},{opacity:1,duration:.55},.2);
-    if (film) transition.fromTo(film,{opacity:0,y:48,scale:.96},{opacity:1,y:0,scale:1,duration:.22},.59);
-    transition.fromTo(label,{clipPath:'inset(0 0 100% 0)',y:18},{clipPath:'inset(0 0 0% 0)',y:0,duration:.2},.61);
-    if (left) transition.fromTo(left,{clipPath:'inset(0 0 100% 0)',y:28},{clipPath:'inset(0 0 0% 0)',y:0,duration:.22},.7);
-    if (right) transition.fromTo(right,{clipPath:'inset(0 0 100% 0)',y:30},{clipPath:'inset(0 0 0% 0)',y:0,duration:.2},.76);
-    if (bottom) transition.fromTo(bottom,{clipPath:'inset(0 0 100% 0)',y:18},{clipPath:'inset(0 0 0% 0)',y:0,duration:.12},.88);
-
     // Native anchor navigation is only initiated by an explicit project-control tap.
     const anchors = buttons.map((button, i) => {
       const target = document.createElement('span');
@@ -105,17 +91,13 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     const render = (): void => {
       frame = 0;
       // Read all geometry before writing transforms, and never alter scroll position.
-      const unit = heroWrap.clientHeight / 2;
+      const unit = workWrap.clientHeight / projects.length;
       if (!unit) return;
-      const heroPosition = clamp(-heroWrap.getBoundingClientRect().top / unit, 1);
       const workPosition = clamp(-workWrap.getBoundingClientRect().top / unit, projects.length - 1);
       const labPosition = labWrap ? clamp(-labWrap.getBoundingClientRect().top / unit, panels.length - 1) : 0;
       const teamPosition = teamWrap ? clamp((clearance - teamWrap.getBoundingClientRect().top) / unit, members.length - 1) : 0;
       const labDistance = labWrap ? labTrack.scrollWidth - labWindow.clientWidth : 0;
       const teamDistance = teamWrap && teamTrack && carousel ? teamTrack.scrollWidth - carousel.clientWidth : 0;
-      transition.progress(heroPosition);
-      setHeroProgress(heroPosition * .16);
-      section.style.pointerEvents = heroPosition > .98 ? 'auto' : 'none';
       const index = Math.min(projects.length - 1, Math.round(workPosition));
       if (index !== active) {
         active = index;
@@ -145,7 +127,6 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
     dispose = () => {
       window.removeEventListener('scroll', schedule);
       cancelAnimationFrame(frame);
-      transition.kill();
       setHeroProgress(0);
       anchors.forEach(({button,link,target}) => {link.replaceWith(button); target.remove();});
       projects.forEach(p => {p.inert=false;p.removeAttribute('aria-hidden');p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});});
@@ -153,7 +134,7 @@ export function initMobileScroll(setHeroProgress: (progress: number) => void): v
       section.classList.remove('is-cinematic','proof--light-background'); document.body.classList.remove('has-spatial-work');
       if (labWrap) { unwrap(labWrap,labWindow); labTrack.style.removeProperty('transform'); labProgress?.style.removeProperty('transform'); lab.classList.remove('is-mobile-cinematic','mobile-room-light'); if (labIndicator) labIndicator.textContent='01 / 02'; }
       if (teamWrap && carousel && teamTrack) {unwrap(teamWrap,carousel); teamTrack.style.removeProperty('transform'); carousel.style.removeProperty('--team-nav-clearance'); carousel.classList.remove('is-pinned-carousel');}
-      unwrap(workWrap,stage); unwrap(heroWrap,hero);
+      unwrap(workWrap,stage);
     };
   };
   setup();
