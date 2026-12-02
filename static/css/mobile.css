@@ -90,6 +90,16 @@
   .proof.is-cinematic .proof-bottom button span{font:10px var(--font-mono);color:inherit}
   .proof.is-cinematic .proof-bottom button.is-active{color:#ffc900}
 }
+
+/* The mobile controller animates each layer's opacity. Its GSAP cleanup can
+   clear inline styles, so retain the project imagery in the mobile stylesheet. */
+@media (max-width:900px){
+  .proof.is-cinematic .proof-background{z-index:0;background-position:center;background-size:cover;background-repeat:no-repeat;will-change:opacity,transform}
+  .proof.is-cinematic .proof-background:nth-child(1){background-image:url('/static/img/work/campion.webp')!important}
+  .proof.is-cinematic .proof-background:nth-child(2){background-image:url('/static/img/work/yogesh.webp')!important}
+  .proof.is-cinematic .proof-background:nth-child(3){background-image:url('/static/img/work/chit-fund.webp')!important}
+  .proof.is-cinematic .proof-background:nth-child(4){background-image:url('/static/img/work/kaiforge.webp')!important}
+}
 @media (min-width:601px) and (max-width:900px) and (prefers-reduced-motion:no-preference){
   .proof.is-cinematic .proof-project__left{top:9%}
   .proof.is-cinematic .proof-frame{top:42%;width:min(72%, 53vh);margin-left:max(-36%, -26.5vh)}

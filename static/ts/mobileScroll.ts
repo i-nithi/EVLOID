@@ -156,7 +156,11 @@ export function initMobileLabScroll(): void {
     };
     const render = (): void => {
       track.style.transform = `translate3d(${-active * viewport.clientWidth}px,0,0)`;
-      panels.forEach((panel, index) => panel.setAttribute('aria-hidden', String(index !== active)));
+      panels.forEach((panel, index) => {
+        const inactive = index !== active;
+        panel.setAttribute('aria-hidden', String(inactive));
+        panel.inert = inactive;
+      });
       dots.forEach((dot, index) => index === active ? dot.setAttribute('aria-current', 'true') : dot.removeAttribute('aria-current'));
       if (indicator) indicator.textContent = `${String(active + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
       lab.classList.toggle('mobile-room-light', active >= 2);
@@ -204,7 +208,7 @@ export function initMobileLabScroll(): void {
       viewport.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       dots.forEach(dot => dot.remove());
-      panels.forEach(panel => panel.removeAttribute('aria-hidden'));
+      panels.forEach(panel => { panel.removeAttribute('aria-hidden'); panel.inert = false; });
       track.style.removeProperty('transform');
       lab.classList.remove('is-mobile-carousel', 'mobile-room-light');
       if (indicator) indicator.textContent = '01 / 04';

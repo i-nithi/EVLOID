@@ -46,7 +46,11 @@ function initMobileTeamCarousel(section: HTMLElement): void {
     };
     const render = (): void => {
       track.style.transform = `translate3d(${-active * carousel.clientWidth}px, 0, 0)`;
-      cards.forEach((card, index) => card.setAttribute('aria-hidden', String(index !== active)));
+      cards.forEach((card, index) => {
+        const inactive = index !== active;
+        card.setAttribute('aria-hidden', String(inactive));
+        card.inert = inactive;
+      });
       dots.forEach((dot, index) => {
         if (index === active) dot.setAttribute('aria-current', 'true');
         else dot.removeAttribute('aria-current');
@@ -99,7 +103,7 @@ function initMobileTeamCarousel(section: HTMLElement): void {
       carousel.removeEventListener('pointercancel', onPointerCancel);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       dots.forEach(dot => dot.remove());
-      cards.forEach(card => card.removeAttribute('aria-hidden'));
+      cards.forEach(card => { card.removeAttribute('aria-hidden'); card.inert = false; });
       track.style.removeProperty('transform');
     };
   };

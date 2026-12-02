@@ -6,15 +6,11 @@ import gsap from "gsap";
 import { submitInquiry } from "./contactSubmission";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { initPromiseHero, type PromiseHeroController } from "./promiseHero";
-import { initRoyalGambit } from "./royalGambit";
-import { initDsaArchitecture } from "./dsaArchitecture";
 import { initLiquidNav } from "./liquidNav";
-import { initMorena } from "./morena";
 import { initTeamSection } from "./teamSection";
-import { initFooterWordmark } from "./footerWordmark";
 import { initMobileLabScroll, initMobileScroll } from "./mobileScroll";
 import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
+import type { PromiseHeroController } from "./promiseHero";
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 // Ignore mobile browser-chrome height changes, but keep desktop refresh behaviour.
@@ -86,8 +82,26 @@ function initHeroAndIntroExperience(): void {
   if(!hero)return;
   const reduced=prefersReducedMotion();
   let sculpture:PromiseHeroController|null=null;
-  if(canvas){try{sculpture=initPromiseHero(canvas,hero,reduced);}catch{canvas.style.display='none';hero.classList.add('promise-webgl-unavailable');}}
-  heroSculptureController=sculpture;
+  // The hero copy is deliberately independent from the decorative WebGL scene.
+  // Loading Three.js after the first frame eliminates its parsing/scene-build work
+  // from the LCP path without removing the cinematic effect.
+  if (canvas) {
+    const loadScene = (): void => {
+      void import('./promiseHero').then(({ initPromiseHero }) => {
+        try {
+          sculpture = initPromiseHero(canvas, hero, reduced);
+          heroSculptureController = sculpture;
+          if (played) sculpture.start();
+        } catch {
+          canvas.style.display = 'none';
+          hero.classList.add('promise-webgl-unavailable');
+        }
+      }).catch(() => { canvas.style.display = 'none'; hero.classList.add('promise-webgl-unavailable'); });
+    };
+    const scheduleIdle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
+    if (scheduleIdle) scheduleIdle(loadScene, { timeout: 900 });
+    else window.setTimeout(loadScene, 0);
+  }
   const brand=hero.querySelector<HTMLElement>('.hero__brand');
   const stage=hero.querySelector<HTMLElement>('.hero__stage');
   const headlineLines=Array.from(hero.querySelectorAll<HTMLElement>('.hero__headline-line'));
@@ -115,7 +129,7 @@ function initHeroAndIntroExperience(): void {
   let finished=false,timer=0;
   const finish=async ():Promise<void>=>{
     if(finished)return;finished=true;if(timer)clearTimeout(timer);
-    if(sculpture)await Promise.race([sculpture.ready,new Promise<boolean>(resolve=>setTimeout(()=>resolve(false),2000))]);
+    // Do not wait for visual WebGL assets before revealing meaningful content.
     if(!reduced&&splash&&root.classList.contains('intro-active')){
       gsap.to(splash,{opacity:0,duration:.4,ease:'sine.inOut',onComplete:()=>{video?.pause();root.classList.remove('intro-active');splash.style.opacity='';begin();}});
     }else{root.classList.remove('intro-active');begin();}
@@ -755,12 +769,12 @@ function initEngineeringLab(): void {
   });
 }
 document.addEventListener('DOMContentLoaded', initEngineeringLab);
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-royal-gambit]', initRoyalGambit));
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-dsa]', initDsaArchitecture));
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-royal-gambit]', () => { void import('./royalGambit').then(({initRoyalGambit}) => initRoyalGambit()); }));
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-dsa]', () => { void import('./dsaArchitecture').then(({initDsaArchitecture}) => initDsaArchitecture()); }));
 document.addEventListener('DOMContentLoaded', initLiquidNav);
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-morena]', initMorena));
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-morena]', () => { void import('./morena').then(({initMorena}) => initMorena()); }));
 
 document.addEventListener('DOMContentLoaded', () => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)));
 document.addEventListener('DOMContentLoaded', initMobileLabScroll);
 
-document.addEventListener('DOMContentLoaded', initFooterWordmark);
+document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));

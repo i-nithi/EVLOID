@@ -55,7 +55,7 @@
 @media(max-width:600px){.lab--exhibition .lab-terminal-workflow{font-size:7px;gap:6px;bottom:12px}}
 /* Intro panel: typography carries the entire visual hierarchy. */
 .lab--exhibition .lab-panel--intro{background:#0b0b0d}
-.lab--exhibition .lab-panel--intro::before{background-image:linear-gradient(90deg,rgba(8,3,8,.67),rgba(10,3,8,.32) 64%,rgba(10,3,8,.12)),url('/static/img/inside-lab-background.png');background-size:cover;background-position:center,right center}
+.lab--exhibition .lab-panel--intro::before{background-image:linear-gradient(90deg,rgba(8,3,8,.67),rgba(10,3,8,.32) 64%,rgba(10,3,8,.12)),url('/static/img/inside-lab-background.webp');background-size:cover;background-position:center,right center}
 .lab--exhibition .lab-panel--intro::after{content:"";position:absolute;z-index:0;left:7%;top:10%;bottom:10%;width:1px;background:linear-gradient(180deg,transparent,rgba(166,128,243,.25) 28%,rgba(86,120,246,.2) 72%,transparent);pointer-events:none}
 .lab--exhibition .lab-panel--intro .lab-intro__content{position:absolute;z-index:2;left:8%;right:2%;top:clamp(108px,14vh,155px);transform:none}
 .lab--exhibition .lab-panel--intro .lab-intro__eyebrow{display:flex;align-items:center;gap:14px;color:#a680f3;font:500 10px/1.5 var(--font-mono);letter-spacing:.2em}

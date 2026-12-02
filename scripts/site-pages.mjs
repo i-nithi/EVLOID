@@ -1,8 +1,9 @@
 export const pages = {
-  projects: { section: 'work', title: 'Software & Website Projects | Evloid', description: 'Explore Evloid’s websites, scientific portfolio, business software and developer tools, including Campion and KaiForge.', label: 'Our Work' },
-  services: { section: 'services', title: 'Web, App & AI Development Services | Evloid', description: 'Explore Evloid services for custom websites, full-stack and Android apps, AI integrations and business automation.', label: 'Services' },
-  team: { section: 'founder', title: 'Our Team & Founder | Evloid', description: 'Meet Evloid founder Antonius Jairus R and the team building digital products in Coimbatore, India.', label: 'Our Team' },
-  contact: { section: 'contact', title: 'Contact Evloid | Start a Software Project', description: 'Contact Evloid in Coimbatore to discuss a website, application, AI integration or automation project.', label: 'Start a project' },
+  projects: { section: 'work', title: 'Selected Software Projects & Case Studies | Evloid', description: 'Explore Evloid software engineering, digital experience and business platform projects.', label: 'Selected Works' },
+  services: { section: 'services', title: 'Software Engineering, AI & Digital Innovation Services | Evloid', description: 'Evloid delivers custom software, AI integrations, intelligent automation and premium digital experiences.', label: 'Services' },
+  labs: { section: 'work', title: 'Evloid Labs | Experimental Technology & Open Source', description: 'Explore Evloid Labs: experimental technologies, open-source projects and engineering research.', label: 'Inside the Lab' },
+  team: { section: 'founder', title: 'Our Team & Founder | Evloid', description: 'Meet the Evloid team building software, intelligence and digital innovation in Coimbatore, India.', label: 'Our Team' },
+  contact: { section: 'contact', title: 'Contact Evloid | Software Engineering & AI Solutions', description: 'Contact Evloid to discuss custom software, AI integration, automation or a digital product.', label: 'Contact Us' },
 };
 
 export function renderPage(source, route) {
@@ -12,7 +13,7 @@ export function renderPage(source, route) {
   const match = source.match(new RegExp(`<section\\b[^>]*\\bid="${page.section}"[^>]*>[\\s\\S]*?<\\/section>`));
   if (!match) throw new Error(`Missing section ${page.section}`);
   const url = `https://evloid.com/${route}/`;
-  const graph = [{
+  const graph = [{ '@type': 'WebPage', '@id': `${url}#webpage`, url, name: page.title, description: page.description, isPartOf: {'@id':'https://evloid.com/#website'}, about: {'@id':'https://evloid.com/#organization'} }, {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Evloid', item: 'https://evloid.com/' },
@@ -21,9 +22,10 @@ export function renderPage(source, route) {
   }];
   if (route === 'services') {
     for (const [name, serviceType] of [
-      ['Websites And Portfolios', 'Custom website development'],
-      ['Web Applications', 'Full-stack web application development'],
-      ['Android Development', 'Android application development'],
+      ['Evloid Engineering', 'Custom software development, full-stack applications, Android applications and business systems'],
+      ['Evloid Intelligence', 'AI integrations, intelligent automation and AI workflow management'],
+      ['Evloid Experiences', 'Premium website development, UI/UX engineering and interactive digital experiences'],
+      ['Evloid Labs', 'Experimental technologies, open-source projects and research'],
     ]) graph.push({ '@type': 'Service', name, serviceType, provider: { '@id': 'https://evloid.com/#organization' }, url });
   }
   return source
