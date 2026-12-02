@@ -21,3 +21,27 @@
 @media (hover:hover) {
   .site-footer__wordmark.brand-wordmark:hover { letter-spacing: -0.04em; }
 }
+
+/* Supplied EVLOID artwork, shared by the navigation, hero and footer. */
+.masthead .brand-mark__logo {
+  display: block;
+  width: 108px;
+  height: auto;
+  aspect-ratio: 1480 / 270;
+}
+.masthead.is-light .brand-mark__logo,
+.masthead.is-light .brand-mark:hover .brand-mark__logo { filter: invert(1); }
+.hero__brand-wordmark.brand-wordmark {
+  display: block;
+  width: clamp(230px, 28vw, 410px);
+  line-height: 0;
+}
+.hero__brand-wordmark img,
+.site-footer__wordmark img { display: block; width: 100%; height: auto; }
+.site-footer__wordmark.brand-wordmark { line-height: 0; }
+@media (hover:hover) {
+  .site-footer__wordmark:hover img { filter: brightness(.8); }
+}
+@media (max-width: 760px) {
+  .hero__brand-wordmark.brand-wordmark { width: min(72vw, 300px); }
+}
