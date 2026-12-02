@@ -78,7 +78,6 @@ function initHeroAndIntroExperience(): void {
   const video=document.getElementById('intro-video') as HTMLVideoElement|null;
   const hero=document.getElementById('hero');
   const canvas=document.getElementById('hero-canvas') as HTMLCanvasElement|null;
-  const masthead=document.getElementById('masthead');
   if(!hero)return;
   const reduced=prefersReducedMotion();
   let sculpture:PromiseHeroController|null=null;
@@ -99,20 +98,17 @@ function initHeroAndIntroExperience(): void {
       }).catch(() => { canvas.style.display = 'none'; hero.classList.add('promise-webgl-unavailable'); });
     };
     const scheduleIdle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
-    if (scheduleIdle) scheduleIdle(loadScene, { timeout: 900 });
-    else window.setTimeout(loadScene, 0);
+    // Let the visible hero copy paint before parsing and constructing the
+    // decorative WebGL scene. This keeps the cinematic layer independent of
+    // the LCP path rather than removing it.
+    if (scheduleIdle) scheduleIdle(loadScene, { timeout: 1800 });
+    else window.setTimeout(loadScene, 1200);
   }
-  const brand=hero.querySelector<HTMLElement>('.hero__brand');
   const stage=hero.querySelector<HTMLElement>('.hero__stage');
-  const headlineLines=Array.from(hero.querySelectorAll<HTMLElement>('.hero__headline-line'));
-  const lower=hero.querySelector<HTMLElement>('.hero__lower');
   const heroCopy=hero.querySelector<HTMLElement>('.hero__copy');
-  if(!reduced){
-    gsap.set([brand,lower],{opacity:0,y:14});
-    if(headlineLines.length)gsap.set(headlineLines,{yPercent:110});
-    if(stage)gsap.set(stage,{opacity:0});
-    if(masthead)gsap.set(masthead,{opacity:0,y:-14});
-  }
+  // Essential copy and navigation remain visible from the first HTML paint.
+  // Only the decorative stage is introduced by the cinematic timeline.
+  if(!reduced && stage) gsap.set(stage,{opacity:0});
   let played=false;
   const begin=():void=>{
     if(played)return;played=true;
@@ -120,11 +116,7 @@ function initHeroAndIntroExperience(): void {
     const tl=gsap.timeline({defaults:{ease:'power3.out'}});
     if(stage)tl.to(stage,{opacity:1,duration:.85},0);
     tl.call(()=>sculpture?.start(),[],.05);
-    if(brand)tl.to(brand,{opacity:1,y:0,duration:.7},.08);
-    if(masthead)tl.to(masthead,{opacity:1,y:0,duration:.6,clearProps:'transform'},.15);
-    if(headlineLines.length)tl.to(headlineLines,{yPercent:0,duration:.82,stagger:.12},.22);
-    if(heroCopy)tl.call(()=>initHeroCopyReveal(heroCopy),[],.48);
-    if(lower)tl.to(lower,{opacity:1,y:0,duration:.75},.48);
+    if(heroCopy)tl.call(()=>initHeroCopyReveal(heroCopy),[],.1);
   };
   let finished=false,timer=0;
   const finish=async ():Promise<void>=>{

@@ -5,10 +5,16 @@ import { pages, renderPage, sitemap } from './site-pages.mjs';
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 const source = await readFile('index.html', 'utf8');
-await writeFile('dist/index.html', renderPage(source, ''));
+// Serve one local stylesheet in production. The source files stay separate for
+// maintainability, while the browser no longer blocks first render on 17 CSS
+// requests.
+const cssFiles = ['tokens.css', 'layout.css', 'sections.css', 'work.css', 'mobile.css', 'lab-exhibition.css', 'gambit.css', 'dsa.css', 'liquid-nav.css', 'promise-hero.css', 'team.css', 'sections-theme.css', 'morena.css', 'palette.css', 'connect-editorial.css', 'brand.css', 'pages.css'];
+const cssBundle = (await Promise.all(cssFiles.map((file) => readFile(`static/css/${file}`, 'utf8')))).join('\n');
+const productionSource = source.replace(/(?:\s*<link rel="stylesheet" href="\/static\/css\/[^\"]+" \/>){1,}/, '\n  <link rel="stylesheet" href="/static/css/main.css" />');
+await writeFile('dist/index.html', renderPage(productionSource, ''));
 for (const route of Object.keys(pages)) {
   await mkdir(`dist/${route}`, { recursive: true });
-  await writeFile(`dist/${route}/index.html`, renderPage(source, route));
+  await writeFile(`dist/${route}/index.html`, renderPage(productionSource, route));
 }
 await writeFile('dist/sitemap.xml', sitemap());
 await writeFile('dist/robots.txt', 'User-agent: Googlebot\nAllow: /\n\nUser-agent: Googlebot-Image\nAllow: /\n\n# ChatGPT Search discovery. GPTBot remains separately opted out below.\nUser-agent: OAI-SearchBot\nAllow: /\n\n# GPTBot may be used for model training; do not allow it without owner approval.\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n\nSitemap: https://evloid.com/sitemap.xml\n');
@@ -19,4 +25,5 @@ await cp('static/img/favicon.ico', 'dist/favicon.ico');
 // Retain editable source artwork locally but do not publish retired brand assets.
 const retiredAssets = /(?:pseudocode|pallindrome|palindrome)/i;
 await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') && !retiredAssets.test(source) });
+await writeFile('dist/static/css/main.css', cssBundle);
 await writeFile('dist/static/js/web3forms-config.js', web3FormsConfigScript());
