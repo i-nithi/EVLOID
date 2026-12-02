@@ -11,6 +11,8 @@ for (const route of Object.keys(pages)) {
   await writeFile(`dist/${route}/index.html`, renderPage(source, route));
 }
 await writeFile('dist/sitemap.xml', sitemap());
+await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://evloid.com/sitemap.xml\n');
+await cp('manifest.webmanifest', 'dist/manifest.webmanifest');
 await cp('static/img/favicon.ico', 'dist/favicon.ico');
 // Retain editable source artwork locally but do not publish retired brand assets.
 const retiredAssets = /(?:pseudocode|pallindrome|palindrome)/i;

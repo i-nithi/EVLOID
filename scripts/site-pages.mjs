@@ -1,8 +1,8 @@
 export const pages = {
-  projects: { section: 'work', title: 'Our Work | Evloid', description: 'Explore Evloid projects and digital experiences, from websites to engineering and developer tools.' },
-  services: { section: 'services', title: 'Services | Evloid', description: 'Explore Evloid services for websites, web applications and Android development.' },
-  team: { section: 'founder', title: 'Our Team | Evloid', description: 'Meet the people behind Evloid and the digital products they create.' },
-  contact: { section: 'contact', title: 'Contact | Evloid', description: 'Contact Evloid to discuss your website, application or next digital project.' },
+  projects: { section: 'work', title: 'Our Work | EVLOID', description: 'Explore Evloid projects and digital experiences, from websites to engineering and developer tools.' },
+  services: { section: 'services', title: 'Services | EVLOID', description: 'Explore Evloid services for websites, web applications and Android development.' },
+  team: { section: 'founder', title: 'Our Team | EVLOID', description: 'Meet the people behind Evloid and the digital products they create.' },
+  contact: { section: 'contact', title: 'Contact | EVLOID', description: 'Contact Evloid to discuss your website, application or next digital project.' },
 };
 
 export function renderPage(source, route) {
@@ -19,6 +19,8 @@ export function renderPage(source, route) {
     .replace(/(<meta\s+name="description"\s+content=")[^"]*("\s*\/>)/, `$1${page.description}$2`)
     .replace(/(<meta property="og:title" content=")[^"]*("\s*\/>)/, `$1${page.title}$2`)
     .replace(/(<meta property="og:description" content=")[^"]*("\s*\/>)/, `$1${page.description}$2`)
+    .replace(/(<meta name="twitter:title" content=")[^"]*("\s*\/>)/, `$1${page.title}$2`)
+    .replace(/(<meta name="twitter:description" content=")[^"]*("\s*\/>)/, `$1${page.description}$2`)
     .replace('https://evloid.com/" />', `${url}" />`)
     .replace('<meta property="og:url" content="https://evloid.com/" />', `<meta property="og:url" content="${url}" />`);
 }

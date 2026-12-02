@@ -1,0 +1,10 @@
+{
+  "name": "EVLOID — Beyond Ordinary",
+  "short_name": "EVLOID",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#000000",
+  "theme_color": "#1c1d20",
+  "icons": [{"src": "/static/img/evloid-favicon.png", "sizes": "192x192", "type": "image/png"}]
+}
