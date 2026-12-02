@@ -1,0 +1,23 @@
+/* Company wordmarks only; other site typography keeps its original families. */
+@font-face {
+  font-family: 'Orbitron';
+  src: url('/static/fonts/orbitron-900-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+}
+.brand-wordmark {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+}
+.hero__brand-wordmark.brand-wordmark { text-indent: 0; }
+.masthead .brand-mark__text.brand-wordmark { font-size: .8rem; }
+.site-footer__wordmark.brand-wordmark {
+  font-size: clamp(2rem, 17vw, 16rem);
+  line-height: 1;
+}
+@media (hover:hover) {
+  .site-footer__wordmark.brand-wordmark:hover { letter-spacing: -0.04em; }
+}

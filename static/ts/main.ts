@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PSEUDOCODE — TypeScript Interaction & Motion Layer
+   EVLOID — TypeScript Interaction & Motion Layer
    ========================================================================== */
 
 import gsap from "gsap";
@@ -33,7 +33,7 @@ const PROJECT_DISPLAY_NAMES: Record<string, string> = {
   "rajamanickam-chit-fund": "Rajamanickam Chit Funds",
   "zsi-yogesh": "ZSI Portfolio",
   "kaiforge": "KaiForge",
-  "palindrome": "Pseudocode",
+  "palindrome": "Evloid",
   "neuroshield": "NeuroShield",
   "mfalmion": "Mfalmion",
 };
@@ -534,7 +534,7 @@ function initServicesAndContactForm(): void {
     form.setAttribute('aria-busy', 'true');
     if (buttonLabel) buttonLabel.textContent = 'Sending...';
     try {
-      const key = (window as Window & { PSEUDOCODE_WEB3FORMS_KEY?: string }).PSEUDOCODE_WEB3FORMS_KEY || '';
+      const key = (window as Window & { EVLOID_WEB3FORMS_KEY?: string }).EVLOID_WEB3FORMS_KEY || '';
       await submitInquiry(key, payload, botcheck?.checked || false);
       form.reset();
       updateCounter();

@@ -13,8 +13,8 @@ export async function submitInquiry(accessKey: string, inquiry: Inquiry, botchec
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       access_key: accessKey,
-      subject: 'New Project Inquiry | Pseudocode',
-      from_name: 'Pseudocode',
+      subject: 'New Project Inquiry | Evloid',
+      from_name: 'Evloid',
       ...inquiry,
       replyto: inquiry.email,
       botcheck,

@@ -14,5 +14,5 @@ export function web3FormsKey() {
 }
 
 export function web3FormsConfigScript() {
-  return `window.PSEUDOCODE_WEB3FORMS_KEY = ${JSON.stringify(web3FormsKey())};\n`;
+  return `window.EVLOID_WEB3FORMS_KEY = ${JSON.stringify(web3FormsKey())};\n`;
 }

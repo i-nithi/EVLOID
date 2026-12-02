@@ -1,8 +1,8 @@
 {
-  "name": "pseudocode",
+  "name": "evloid",
   "private": true,
   "version": "4.0.0",
-  "description": "Static website for Pseudocode",
+  "description": "Static website for Evloid",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "typecheck": "tsc --noEmit",

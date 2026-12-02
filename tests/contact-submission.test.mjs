@@ -15,7 +15,7 @@ test('posts all fields, reply-to and spam check to Web3Forms', async t => {
     assert.equal(url, 'https://api.web3forms.com/submit');
     assert.equal(options.method, 'POST');
     const body = JSON.parse(options.body);
-    assert.deepEqual(body, { access_key: 'test-key', subject: 'New Project Inquiry | Pseudocode', from_name: 'Pseudocode', ...inquiry, replyto: inquiry.email, botcheck: false });
+    assert.deepEqual(body, { access_key: 'test-key', subject: 'New Project Inquiry | Evloid', from_name: 'Evloid', ...inquiry, replyto: inquiry.email, botcheck: false });
     return { ok: true, json: async () => ({ success: true }) };
   };
   await submitInquiry('test-key', inquiry, false);

@@ -133,7 +133,7 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
     const text = (str:string,x:number,y:number,color = light):void => {c.fillStyle=color;c.fillText(str,x,y);};
     const line = (x1:number,y1:number,x2:number,y2:number,color = light):void => {c.strokeStyle=color;c.lineWidth=2;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();};
     if (panel.kind === 'editor') {
-      text('CODE / PSEUDOCODE', 32, 34, light); text('main  •', 660, 34, gold);
+      text('CODE / EVLOID', 32, 34, light); text('main  •', 660, 34, gold);
       line(22,68,w-22,68); text('app.tsx  *', 35, 95, gold); text('TypeScript', 620, 95, blue);
       line(22,112,w-22,112,'#8a8a8a');
       const rows: Array<[string,string,string]> = [
@@ -141,7 +141,7 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
         ['02  ', 'import ', "{ build } from './studio';"],
         ['03  ', '', ''],
         ['04  ', 'const ', 'project = createApp({'],
-        ['05  ', '  name: ', "'PSEUDOCODE',"],
+        ['05  ', '  name: ', "'EVLOID',"],
         ['06  ', '  craft: ', "'digital experiences',"],
         ['07  ', '  launch: ', '() => build()'],
         ['08  ', '', '});'],
@@ -152,7 +152,7 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
       text('|', 289, 411, cursor); text('Ln 10   TypeScript', 510, h-25, '#8a8a8a');
     } else if (panel.kind === 'database') {
       c.font='31px monospace'; text('SQL / DATABASE',34,42,gold); line(25,85,w-25,85);
-      text('pseudocode_db',34,132,blue);
+      text('evloid_db',34,132,blue);
       line(34,162,720,162,'#8a8a8a');
       const query = ['SELECT', '  project, status', 'FROM projects', "WHERE active = true;", '', 'RESULTS', 'id   project    status', '01   website    live', '02   api        ready'];
       query.forEach((row,i) => text(row,34,208+i*65,i===0||i===2||i===3?blue:i===5?gold:i>=7?green:light));
@@ -161,7 +161,8 @@ function buildWebsiteTargets(totalCount: number): LayoutTarget[] {
     } else if (panel.kind === 'preview') {
       c.font='25px monospace'; text('LIVE PREVIEW',30,34,gold); line(20,65,w-20,65);
       text('localhost:3000',34,92,blue); line(28,115,w-28,115);
-      text('PSEUDOCODE',55,155,light); text('BUILD SOMETHING',55,208,preview);
+      c.font='900 25px Orbitron, monospace'; text('EVLOID',55,155,light);
+      c.font='25px monospace'; text('BUILD SOMETHING',55,208,preview);
       line(55,244,600,244,'#8a8a8a'); line(55,268,520,268,'#8a8a8a');
       c.strokeStyle=gold;c.strokeRect(55,305,230,48);text('EXPLORE',80,329,gold);
       text('LIVE  •', 610, h-28, preview);
