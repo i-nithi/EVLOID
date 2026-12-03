@@ -113,3 +113,6 @@
   .proof.is-cinematic.proof--light-background .proof-bottom button.is-active,
   .proof.is-cinematic.proof--light-background .proof-bottom button.is-active span { color: #ffc900; }
 }
+
+.proof-stage { content-visibility: auto; contain-intrinsic-size: auto 100vh; }
+.lab--exhibition { content-visibility: auto; contain-intrinsic-size: auto 100vh; }

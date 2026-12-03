@@ -69,6 +69,22 @@
   margin-bottom: clamp(2.5rem, 4.5vw, 3.75rem);
 }
 
+/* Keep the founder feature prominent without letting it dominate the desktop grid. */
+@media (min-width: 961px) {
+  .team-lead {
+    width: min(100%, 1080px);
+    margin-inline: auto;
+  }
+
+  .team-lead__media {
+    min-height: clamp(330px, 29vw, 420px);
+  }
+
+  .team-lead__body {
+    padding: clamp(1.75rem, 3.2vw, 2.75rem);
+  }
+}
+
 .team-lead__depth {
   position: absolute;
   inset: 14px -12px -14px 12px;
@@ -625,3 +641,5 @@
   }
   .team-grid, .team-carousel__pagination button { transition: none; }
 }
+
+.team-section { content-visibility: auto; contain-intrinsic-size: auto 1400px; }
