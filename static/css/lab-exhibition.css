@@ -121,9 +121,10 @@
   .lab-carousel__button{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(242,229,213,.55);border-radius:50%;background:rgba(7,7,9,.52);color:#f2e5d5;font:500 16px/1 var(--font-sans);backdrop-filter:blur(8px);cursor:pointer}
   .lab-carousel__button:active{border-color:#c6a477;color:#c6a477}
   .lab-carousel__button:focus-visible,.lab-carousel__pagination button:focus-visible{outline:2px solid #c6a477;outline-offset:3px}
-  .lab-carousel__pagination{display:flex;align-items:center;justify-content:center;gap:7px;min-width:60px}
-  .lab-carousel__pagination button{width:6px;height:6px;padding:0;border:0;border-radius:99px;background:rgba(242,229,213,.36);transition:width 250ms ease,background 250ms ease;cursor:pointer}
-  .lab-carousel__pagination button[aria-current="true"]{width:18px;background:#c6a477}
+  .lab-carousel__pagination{display:flex;align-items:center;justify-content:center;gap:1px;min-width:96px}
+  .lab-carousel__pagination button{position:relative;width:24px;height:24px;padding:0;border:0;background:transparent;cursor:pointer}
+  .lab-carousel__pagination button::after{content:"";position:absolute;top:50%;left:50%;width:6px;height:6px;border-radius:99px;background:rgba(242,229,213,.36);transform:translate(-50%,-50%);transition:width 250ms ease,background 250ms ease}
+  .lab-carousel__pagination button[aria-current="true"]::after{width:18px;background:#c6a477}
 }
 @media(max-width:900px) and (prefers-reduced-motion:reduce){
   .lab--exhibition.is-mobile-carousel .lab-track,.lab-carousel__pagination button{transition:none}

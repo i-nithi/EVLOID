@@ -46,6 +46,10 @@ function initHeroCopyReveal(copy: HTMLElement): void {
   split = SplitText.create(copy, {
     type: 'lines',
     mask: 'lines',
+    // The paragraph already exposes its own semantic text. SplitText's default
+    // auto label is invalid on a native paragraph and made the accessibility
+    // tree fail the prohibited-ARIA audit.
+    aria: 'none',
     autoSplit: true,
     onSplit(instance) {
       instance.lines.forEach((line) => { if (line.parentElement) line.parentElement.style.overflow = 'hidden'; });
