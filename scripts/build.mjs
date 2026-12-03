@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { transform } from 'esbuild';
 import { web3FormsConfigScript } from './web3forms-config.mjs';
@@ -11,7 +12,10 @@ const source = await readFile('index.html', 'utf8');
 // requests.
 const cssFiles = ['tokens.css', 'layout.css', 'sections.css', 'work.css', 'mobile.css', 'lab-exhibition.css', 'gambit.css', 'dsa.css', 'liquid-nav.css', 'promise-hero.css', 'team.css', 'sections-theme.css', 'morena.css', 'palette.css', 'connect-editorial.css', 'brand.css', 'pages.css'];
 const cssBundle = (await Promise.all(cssFiles.map((file) => readFile(`static/css/${file}`, 'utf8')))).join('\n');
-const productionSource = source.replace(/(?:\s*<link rel="stylesheet" href="\/static\/css\/[^\"]+" \/>){1,}/, '\n  <link rel="stylesheet" href="/static/css/main.css" />');
+const { code: minifiedCss } = await transform(cssBundle, { loader: 'css', minify: true });
+const cssHash = createHash('sha256').update(minifiedCss).digest('hex').slice(0, 8);
+const cssFileName = `main-${cssHash}.css`;
+const productionSource = source.replace(/(?:\s*<link rel="stylesheet" href="\/static\/css\/[^\"]+" \/>){1,}/, `\n  <link rel="stylesheet" href="/static/css/${cssFileName}" />`);
 await writeFile('dist/index.html', renderPage(productionSource, ''));
 for (const route of Object.keys(pages)) {
   await mkdir(`dist/${route}`, { recursive: true });
@@ -39,6 +43,5 @@ await cp('static/img/favicon.ico', 'dist/favicon.ico');
 // Retain editable source artwork locally but do not publish retired brand assets.
 const retiredAssets = /(?:pseudocode|pallindrome|palindrome)/i;
 await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') && !retiredAssets.test(source) });
-const { code: minifiedCss } = await transform(cssBundle, { loader: 'css', minify: true });
-await writeFile('dist/static/css/main.css', minifiedCss);
+await writeFile(`dist/static/css/${cssFileName}`, minifiedCss);
 await writeFile('dist/static/js/web3forms-config.js', web3FormsConfigScript());
