@@ -588,10 +588,10 @@ onDomReady(() => {
   initScrollProgressAndNav();
   initScrollReveals();
   initMobileMenu();
-  initInteractiveWorkCards();
-  initSkillsWorkbench();
-  initTeamSection();
-  initServicesAndContactForm();
+  initNearViewport('.proof', initInteractiveWorkCards, '35% 0px');
+  initNearViewport('#services', initSkillsWorkbench, '35% 0px');
+  initNearViewport('.team-section', initTeamSection, '35% 0px');
+  initNearViewport('#services', initServicesAndContactForm, '35% 0px');
 });
 
 function initProofOfWork(): void {
@@ -676,7 +676,7 @@ function initProofOfWork(): void {
     return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); trigger.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
   });
 }
-onDomReady(initProofOfWork);
+onDomReady(() => initNearViewport('.proof', initProofOfWork, '35% 0px'));
 
 // GSAP can revert the shared work context while orientation-specific pin
 // contexts are rebuilt. Restore it only after a real viewport-width change.
@@ -771,13 +771,13 @@ function initEngineeringLab(): void {
     return () => {entrance.scrollTrigger?.kill(); entrance.kill(); gsap.set([...words, ...supporting, ...(eyebrow ? [eyebrow] : []), ...(divider ? [divider] : [])], {clearProps: 'transform,opacity'});};
   });
 }
-onDomReady(initEngineeringLab);
+onDomReady(() => initNearViewport('[data-lab]', initEngineeringLab, '35% 0px'));
 onDomReady(() => initNearViewport('[data-royal-gambit]', () => { void import('./royalGambit').then(({initRoyalGambit}) => initRoyalGambit()); }));
 onDomReady(() => initNearViewport('[data-dsa]', () => { void import('./dsaArchitecture').then(({initDsaArchitecture}) => initDsaArchitecture()); }));
 onDomReady(initLiquidNav);
 onDomReady(() => initNearViewport('[data-morena]', () => { void import('./morena').then(({initMorena}) => initMorena()); }));
 
-onDomReady(() => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)));
-onDomReady(initMobileLabScroll);
+onDomReady(() => initNearViewport('.proof', () => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)), '100% 0px'));
+onDomReady(() => initNearViewport('[data-lab]', initMobileLabScroll, '100% 0px'));
 
 onDomReady(() => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));

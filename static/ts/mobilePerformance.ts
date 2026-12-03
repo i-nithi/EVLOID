@@ -34,13 +34,13 @@ export function adaptiveMobilePixelRatio(apply: (ratio: number) => void): (time:
 }
 
 /** Start model scenes shortly before their panel enters the viewport. */
-export function initNearViewport(selector: string, init: () => void): void {
+export function initNearViewport(selector: string, init: () => void, rootMargin?: string): void {
   const panel = document.querySelector<HTMLElement>(selector);
   if (!panel || !('IntersectionObserver' in window)) { init(); return; }
   const observer = new IntersectionObserver(entries => {
     if (!entries.some(entry => entry.isIntersecting)) return;
     observer.disconnect();
     init();
-  }, { rootMargin: isMobilePerformanceTarget() ? '100% 100%' : '75% 0px' });
+  }, { rootMargin: rootMargin ?? (isMobilePerformanceTarget() ? '100% 100%' : '75% 0px') });
   observer.observe(panel);
 }
