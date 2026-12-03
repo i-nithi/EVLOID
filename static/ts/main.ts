@@ -12,6 +12,14 @@ import { initMobileLabScroll, initMobileScroll } from "./mobileScroll";
 import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
 import type { PromiseHeroController } from "./promiseHero";
 
+const onDomReady = (callback: () => void): void => {
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', callback, { once: true });
+  } else {
+    callback();
+  }
+};
+
 gsap.registerPlugin(ScrollTrigger, SplitText);
 // Ignore mobile browser-chrome height changes, but keep desktop refresh behaviour.
 const mobileTouchViewport = window.matchMedia('(max-width: 900px)');
@@ -574,7 +582,7 @@ function initServicesAndContactForm(): void {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+onDomReady(() => {
   initHeroAndIntroExperience();
   initMagneticControls();
   initScrollProgressAndNav();
@@ -668,7 +676,7 @@ function initProofOfWork(): void {
     return () => {if (!mobileQuality) window.removeEventListener('resize', refreshSpatialLayout); window.clearTimeout(resizeRefresh); removeMobilePinAnchoring(trigger); trigger.kill(); heroSculptureController?.setScrollProgress(0); section.classList.remove('is-cinematic', 'proof--light-background'); document.body.classList.remove('has-spatial-work'); projects.forEach(p=>{p.inert=false;p.classList.remove('is-active');gsap.set(p,{clearProps:'all'});}); buttons.forEach(b=>{b.onclick=null;}); gsap.set([section,panel,exhibition,label,backgroundLayer,film,firstLeft,firstRight,bottom,...frames,...backgrounds,heroContent,heroStage,heroWordmark,heroScroll].filter(Boolean),{clearProps:'all'});};
   });
 }
-document.addEventListener('DOMContentLoaded', initProofOfWork);
+onDomReady(initProofOfWork);
 
 // GSAP can revert the shared work context while orientation-specific pin
 // contexts are rebuilt. Restore it only after a real viewport-width change.
@@ -763,13 +771,13 @@ function initEngineeringLab(): void {
     return () => {entrance.scrollTrigger?.kill(); entrance.kill(); gsap.set([...words, ...supporting, ...(eyebrow ? [eyebrow] : []), ...(divider ? [divider] : [])], {clearProps: 'transform,opacity'});};
   });
 }
-document.addEventListener('DOMContentLoaded', initEngineeringLab);
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-royal-gambit]', () => { void import('./royalGambit').then(({initRoyalGambit}) => initRoyalGambit()); }));
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-dsa]', () => { void import('./dsaArchitecture').then(({initDsaArchitecture}) => initDsaArchitecture()); }));
-document.addEventListener('DOMContentLoaded', initLiquidNav);
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-morena]', () => { void import('./morena').then(({initMorena}) => initMorena()); }));
+onDomReady(initEngineeringLab);
+onDomReady(() => initNearViewport('[data-royal-gambit]', () => { void import('./royalGambit').then(({initRoyalGambit}) => initRoyalGambit()); }));
+onDomReady(() => initNearViewport('[data-dsa]', () => { void import('./dsaArchitecture').then(({initDsaArchitecture}) => initDsaArchitecture()); }));
+onDomReady(initLiquidNav);
+onDomReady(() => initNearViewport('[data-morena]', () => { void import('./morena').then(({initMorena}) => initMorena()); }));
 
-document.addEventListener('DOMContentLoaded', () => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)));
-document.addEventListener('DOMContentLoaded', initMobileLabScroll);
+onDomReady(() => initMobileScroll(progress => heroSculptureController?.setScrollProgress(progress)));
+onDomReady(initMobileLabScroll);
 
-document.addEventListener('DOMContentLoaded', () => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));
+onDomReady(() => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));
