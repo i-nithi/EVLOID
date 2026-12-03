@@ -44,3 +44,57 @@ export function initNearViewport(selector: string, init: () => void, rootMargin?
   }, { rootMargin: rootMargin ?? (isMobilePerformanceTarget() ? '100% 100%' : '75% 0px') });
   observer.observe(panel);
 }
+
+/** Check whether a WebGL rendering context can be created without logging Three.js console errors. */
+let cachedWebGLResult: boolean | null = null;
+export function hasWebGLContext(canvas?: HTMLCanvasElement): boolean {
+  if (cachedWebGLResult !== null) return cachedWebGLResult;
+  try {
+    const target = canvas ?? document.createElement('canvas');
+    const gl = target.getContext('webgl2') || target.getContext('webgl');
+    cachedWebGLResult = Boolean(gl);
+    return cachedWebGLResult;
+  } catch {
+    cachedWebGLResult = false;
+    return false;
+  }
+}
+
+export type GlobeTier = 'webgl' | 'canvas2d' | 'static';
+let cachedGlobeTier: GlobeTier | null = null;
+
+/** Select adaptive globe rendering tier from genuine device capabilities and user motion preference. */
+export function detectGlobeTier(canvas?: HTMLCanvasElement): GlobeTier {
+  if (cachedGlobeTier !== null) return cachedGlobeTier;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    cachedGlobeTier = 'static';
+    return cachedGlobeTier;
+  }
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  if ((nav.deviceMemory && nav.deviceMemory <= 2) || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)) {
+    cachedGlobeTier = 'canvas2d';
+    return cachedGlobeTier;
+  }
+  try {
+    const target = canvas ?? document.createElement('canvas');
+    const gl = (target.getContext('webgl2') || target.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) {
+      cachedWebGLResult = false;
+      cachedGlobeTier = 'canvas2d';
+      return cachedGlobeTier;
+    }
+    cachedWebGLResult = true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+    if (/swiftshader|llvmpipe|software|mesa offscreen/i.test(renderer)) {
+      cachedGlobeTier = 'canvas2d';
+      return cachedGlobeTier;
+    }
+    cachedGlobeTier = 'webgl';
+    return cachedGlobeTier;
+  } catch {
+    cachedWebGLResult = false;
+    cachedGlobeTier = 'canvas2d';
+    return cachedGlobeTier;
+  }
+}

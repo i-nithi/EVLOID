@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createHeroScene } from './heroEther';
-import { adaptiveMobilePixelRatio, isMobilePerformanceTarget } from './mobilePerformance';
+import { adaptiveMobilePixelRatio, hasWebGLContext, isMobilePerformanceTarget } from './mobilePerformance';
 
 export interface PromiseHeroController {
   ready: Promise<boolean>;
@@ -17,6 +17,9 @@ export function initPromiseHero(
   hero: HTMLElement,
   reduced: boolean,
 ): PromiseHeroController {
+  if (!hasWebGLContext(canvas)) {
+    return { ready: Promise.resolve(false), start() {}, setScrollProgress() {}, dispose() {} };
+  }
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,

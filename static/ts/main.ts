@@ -97,24 +97,28 @@ function initHeroAndIntroExperience(): void {
   // Loading Three.js after the first frame eliminates its parsing/scene-build work
   // from the LCP path without removing the cinematic effect.
   if (canvas) {
-    const loadScene = (): void => {
-      void import('./promiseHero').then(({ initPromiseHero }) => {
-        try {
+    const loadScene = async (): Promise<void> => {
+      try {
+        const { detectGlobeTier } = await import('./mobilePerformance');
+        const tier = detectGlobeTier(canvas);
+        if (tier === 'webgl') {
+          const { initPromiseHero } = await import('./promiseHero');
           sculpture = initPromiseHero(canvas, hero, reduced);
-          heroSculptureController = sculpture;
-          if (played) sculpture.start();
-        } catch {
-          canvas.style.display = 'none';
-          hero.classList.add('promise-webgl-unavailable');
+        } else {
+          const { initHeroGlobe2D } = await import('./heroGlobe2d');
+          sculpture = initHeroGlobe2D(canvas, hero, reduced || tier === 'static');
         }
-      }).catch(() => { canvas.style.display = 'none'; hero.classList.add('promise-webgl-unavailable'); });
+        heroSculptureController = sculpture;
+        if (played) sculpture.start();
+      } catch {
+        canvas.style.display = 'none';
+        hero.classList.add('promise-webgl-unavailable');
+      }
     };
     const scheduleIdle = (window as Window & { requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number }).requestIdleCallback;
-    // Let the visible hero copy paint before parsing and constructing the
-    // decorative WebGL scene. This keeps the cinematic layer independent of
-    // the LCP path rather than removing it.
-    if (scheduleIdle) scheduleIdle(loadScene, { timeout: 1800 });
-    else window.setTimeout(loadScene, 1200);
+    // Let the visible hero copy paint before constructing the decorative globe.
+    if (scheduleIdle) scheduleIdle(() => { void loadScene(); }, { timeout: 1800 });
+    else window.setTimeout(() => { void loadScene(); }, 1200);
   }
   const stage=hero.querySelector<HTMLElement>('.hero__stage');
   const heroCopy=hero.querySelector<HTMLElement>('.hero__copy');
