@@ -1,4 +1,5 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { transform } from 'esbuild';
 import { web3FormsConfigScript } from './web3forms-config.mjs';
 import { pages, renderPage, sitemap } from './site-pages.mjs';
 
@@ -38,5 +39,6 @@ await cp('static/img/favicon.ico', 'dist/favicon.ico');
 // Retain editable source artwork locally but do not publish retired brand assets.
 const retiredAssets = /(?:pseudocode|pallindrome|palindrome)/i;
 await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') && !retiredAssets.test(source) });
-await writeFile('dist/static/css/main.css', cssBundle);
+const { code: minifiedCss } = await transform(cssBundle, { loader: 'css', minify: true });
+await writeFile('dist/static/css/main.css', minifiedCss);
 await writeFile('dist/static/js/web3forms-config.js', web3FormsConfigScript());
