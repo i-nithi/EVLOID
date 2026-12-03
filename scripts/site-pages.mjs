@@ -1,6 +1,6 @@
 export const pages = {
   projects: { section: 'work', title: 'Selected Software Projects & Case Studies | Evloid', description: 'Explore Evloid software engineering, digital experience and business platform projects.', label: 'Selected Works' },
-  services: { section: 'services', title: 'Software Engineering, AI & Digital Innovation Services | Evloid', description: 'Evloid delivers custom software, AI integrations, intelligent automation and premium digital experiences.', label: 'Services' },
+  services: { section: 'services', title: 'Agentic AI & Software Solutions | Evloid', description: 'Evloid delivers custom software, AI integrations, intelligent automation and premium digital experiences.', label: 'Services' },
   labs: { section: 'work', title: 'Evloid Labs | Experimental Technology & Open Source', description: 'Explore Evloid Labs: experimental technologies, open-source projects and engineering research.', label: 'Inside the Lab' },
   team: { section: 'founder', title: 'Our Team & Founder | Evloid', description: 'Meet the Evloid team building software, intelligence and digital innovation in Coimbatore, India.', label: 'Our Team' },
   contact: { section: 'contact', title: 'Contact Evloid | Software Engineering & AI Solutions', description: 'Contact Evloid to discuss custom software, AI integration, automation or a digital product.', label: 'Contact Us' },
