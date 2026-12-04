@@ -704,27 +704,33 @@ function initEngineeringLab(): void {
 
   const mm = gsap.matchMedia();
   mm.add('(min-width: 901px) and (prefers-reduced-motion: no-preference)', () => {
+    const panels = Array.from(lab.querySelectorAll<HTMLElement>('[data-lab-panel]'));
     const scenes = lab.querySelectorAll<HTMLElement>('.lab-panel--mfalmion .lab-scene, .lab-panel--dsa .lab-scene, .lab-panel--morena .lab-scene');
     const introWords = lab.querySelectorAll<HTMLElement>('.lab-panel--intro .lab-intro__word');
     const indicator = lab.querySelector<HTMLElement>('.lab-progress > span:first-child');
+    // The original two-viewport CSS track contained four half-width rooms,
+    // while the controller only travelled one viewport. Measure the real
+    // track instead so every full-width room has an equal scroll interval.
+    const travel = (): number => Math.max(0, track.scrollWidth - viewport.clientWidth);
+    const activePanel = (progressValue: number): number => Math.min(panels.length - 1, Math.round(progressValue * (panels.length - 1)));
     const timeline = gsap.timeline({
       defaults: {ease: 'none'},
       scrollTrigger: {
         trigger: viewport,
         start: 'top top',
-        end: () => `+=${window.innerWidth}`,
+        end: () => `+=${travel()}`,
         pin: true,
         scrub: true,
         anticipatePin: 1,
         invalidateOnRefresh: true,
         refreshPriority: -2,
         onUpdate(self) {
-          progress.style.transform = `scaleX(${1 + self.progress})`;
-          if (indicator) indicator.textContent = self.progress < .5 ? '01 / 02' : '02 / 02';
+          progress.style.transform = `scaleX(${self.progress})`;
+          if (indicator) indicator.textContent = `${String(activePanel(self.progress) + 1).padStart(2, '0')} / ${String(panels.length).padStart(2, '0')}`;
         },
       },
     });
-    timeline.to(track, {x: () => -window.innerWidth, duration: 1}, 0);
+    timeline.to(track, {x: () => -travel(), duration: 1}, 0);
     timeline.fromTo(scenes, {x: -24}, {x: 24, duration: 1}, 0);
     if (introWords[0]) timeline.to(introWords[0], {x: -10, duration: 1}, 0);
     if (introWords[1]) timeline.to(introWords[1], {x: 12, duration: 1}, 0);
@@ -752,7 +758,7 @@ function initEngineeringLab(): void {
       timeline.kill();
       gsap.set([track, ...scenes, ...introWords, ...links], {clearProps: 'transform,clipPath'});
       progress.style.removeProperty('transform');
-      if (indicator) indicator.textContent = '01 / 02';
+      if (indicator) indicator.textContent = `01 / ${String(panels.length).padStart(2, '0')}`;
     };
   });
   mm.add('(prefers-reduced-motion: no-preference)', () => {
