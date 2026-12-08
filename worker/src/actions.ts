@@ -17,7 +17,7 @@ export function validateResponse(value: unknown): ChatResponse | null {
   for (const action of candidate.actions) {
     if (!action || typeof action !== 'object') return null;
     const item = action as { type?: unknown; target?: unknown };
-    if (item.type !== 'navigate' || typeof item.target !== 'string' || !(item.target in NAVIGATION_ACTIONS)) return null;
+    if (item.type !== 'navigate' || typeof item.target !== 'string' || !Object.hasOwn(NAVIGATION_ACTIONS, item.target)) return null;
     actions.push({ type: 'navigate', target: item.target as NavigationTarget });
   }
   return { reply: candidate.reply.trim(), actions };

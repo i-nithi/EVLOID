@@ -85,7 +85,7 @@ function appendMessage(container: HTMLElement, text: string, kind: 'assistant' |
 function appendActions(container: HTMLElement, actions: unknown): void {
   if (!Array.isArray(actions)) return;
   for (const action of actions.slice(0, 1)) {
-    if (!action || action.type !== 'navigate' || typeof action.target !== 'string' || !(action.target in NAVIGATION_ACTIONS)) continue;
+    if (!action || action.type !== 'navigate' || typeof action.target !== 'string' || !Object.hasOwn(NAVIGATION_ACTIONS, action.target)) continue;
     const item = NAVIGATION_ACTIONS[action.target as NavigationTarget];
     const link = document.createElement('a');
     link.className = 'chat-widget__action-link';

@@ -16,7 +16,10 @@ export function authoritativeReply(message: string): ChatResponse | null {
   if (has(text, [/(database\s+)?password/, /\b(secret|token)\s*[:=]/, /\b(?:sk|gsk)_[a-z0-9_-]{12,}/i])) {
     return response('You don’t need to share credentials for us to understand your project. A description of your existing system is more than enough for now.');
   }
-  if (has(text, [/who\s+(founded|started|created)\b/, /founder/, /person\s+behind\s+(evloid|the company)/, /behind\s+evloid/])) {
+  // Keep shortcuts to short, standalone questions. Compound requests and
+  // non-English messages need context and language adaptation from the model.
+  if (text.length > 110 || /[^\x00-\x7f₹]/.test(text) || /\b(and|also|but|however|while)\b/.test(text) || (text.match(/\?/g) || []).length > 1) return null;
+  if (has(text, [/\bwho\s+(founded|started|created)\s+(evloid|your company|the company)\b/, /\b(who|tell me|what).{0,25}\bfounder\b/, /\bperson\s+behind\s+(evloid|your company|the company)\b/, /\bwho.{0,15}behind\s+evloid\b/])) {
     return response('EVLOID was founded by Antonius Jairus. You can meet the people behind our projects on our Team page.', 'team');
   }
   if (has(text, [/previous\s+(work|project)/, /portfolio/, /past\s+project/, /case\s+stud/])) {
