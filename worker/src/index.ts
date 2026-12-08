@@ -1,8 +1,9 @@
-import { createReply, ProviderError } from './provider';
+import { createReply, ProviderError, type ConversationTurn } from './provider';
 
 interface Env { GROQ_API_KEY?: string; LOCAL_DEV_ORIGINS?: string; }
 const MAX_BODY_BYTES = 8_192;
 const MAX_MESSAGE_LENGTH = 800;
+const MAX_HISTORY_TURNS = 12;
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 12;
 const requests = new Map<string, number[]>();
@@ -41,7 +42,7 @@ export default {
     if (contentLength > MAX_BODY_BYTES) return json({ error: 'Request is too large.' }, 413, origin);
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
     if (!withinRateLimit(ip)) return json({ error: 'Too many requests. Please try again shortly.' }, 429, origin);
-    let payload: { message?: unknown };
+    let payload: { message?: unknown; history?: unknown };
     try {
       const body = await request.text();
       if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) return json({ error: 'Request is too large.' }, 413, origin);
@@ -49,10 +50,19 @@ export default {
     } catch { return json({ error: 'Please send a valid JSON message.' }, 400, origin); }
     const message = typeof payload.message === 'string' ? payload.message.trim() : '';
     if (!message || message.length > MAX_MESSAGE_LENGTH) return json({ error: `Message must be between 1 and ${MAX_MESSAGE_LENGTH} characters.` }, 400, origin);
+    const rawHistory = payload.history === undefined ? [] : payload.history;
+    if (!Array.isArray(rawHistory) || rawHistory.length > MAX_HISTORY_TURNS) return json({ error: 'Conversation history is invalid.' }, 400, origin);
+    const history: ConversationTurn[] = [];
+    for (const turn of rawHistory) {
+      if (!turn || typeof turn !== 'object') return json({ error: 'Conversation history is invalid.' }, 400, origin);
+      const item = turn as { role?: unknown; text?: unknown };
+      if ((item.role !== 'visitor' && item.role !== 'assistant') || typeof item.text !== 'string' || !item.text.trim() || item.text.length > MAX_MESSAGE_LENGTH) return json({ error: 'Conversation history is invalid.' }, 400, origin);
+      history.push({ role: item.role === 'visitor' ? 'user' : 'assistant', content: item.text.trim() });
+    }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
-      const reply = await createReply(message, env.GROQ_API_KEY, controller.signal);
+      const reply = await createReply(message, history, env.GROQ_API_KEY, controller.signal);
       return json({ reply }, 200, origin);
     } catch (error) {
       if (error instanceof ProviderError) {

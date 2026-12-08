@@ -3,13 +3,84 @@ declare global {
 }
 
 const MAX_MESSAGE_LENGTH = 800;
+const MAX_HISTORY_TURNS = 12;
+const SESSION_STORAGE_KEY = 'evloid-chat-history-v1';
+
+type ChatRole = 'assistant' | 'visitor';
+interface ChatTurn { role: ChatRole; text: string; }
+
+function safeUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch { return null; }
+}
+
+/** Render the deliberately small Markdown subset used by the assistant.
+ * Text is always created as text nodes: raw HTML is never interpreted. */
+function appendInlineMarkdown(target: HTMLElement, source: string): void {
+  const token = /\[([^\]]+)\]\(([^\s)]+)\)|(\*\*[^*]+\*\*)/g;
+  let cursor = 0;
+  for (const match of source.matchAll(token)) {
+    target.append(document.createTextNode(source.slice(cursor, match.index)));
+    if (match[1] && match[2]) {
+      const href = safeUrl(match[2]);
+      if (href) {
+        const link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = match[1];
+        target.append(link);
+      } else target.append(document.createTextNode(match[0]));
+    } else {
+      const strong = document.createElement('strong');
+      strong.textContent = match[3].slice(2, -2);
+      target.append(strong);
+    }
+    cursor = (match.index || 0) + match[0].length;
+  }
+  target.append(document.createTextNode(source.slice(cursor)));
+}
 
 function appendMessage(container: HTMLElement, text: string, kind: 'assistant' | 'visitor'): void {
-  const message = document.createElement('p');
+  const message = document.createElement('div');
   message.className = `chat-widget__message chat-widget__message--${kind}`;
-  message.textContent = text;
+  if (kind === 'visitor') message.textContent = text;
+  else {
+    const lines = text.split(/\r?\n/);
+    let list: HTMLUListElement | null = null;
+    for (const line of lines) {
+      const item = line.match(/^\s*[-*]\s+(.+)$/);
+      if (item) {
+        if (!list) { list = document.createElement('ul'); message.append(list); }
+        const li = document.createElement('li');
+        appendInlineMarkdown(li, item[1]);
+        list.append(li);
+      } else {
+        list = null;
+        const paragraph = document.createElement('p');
+        appendInlineMarkdown(paragraph, line);
+        message.append(paragraph);
+      }
+    }
+  }
   container.append(message);
   container.scrollTop = container.scrollHeight;
+}
+
+function readHistory(): ChatTurn[] {
+  try {
+    const parsed = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || '[]') as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((turn): turn is ChatTurn => Boolean(turn) && typeof turn === 'object'
+      && (turn as ChatTurn).role !== undefined && ((turn as ChatTurn).role === 'assistant' || (turn as ChatTurn).role === 'visitor')
+      && typeof (turn as ChatTurn).text === 'string' && (turn as ChatTurn).text.length <= MAX_MESSAGE_LENGTH).slice(-MAX_HISTORY_TURNS);
+  } catch { return []; }
+}
+
+function saveHistory(history: ChatTurn[]): void {
+  try { sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(history.slice(-MAX_HISTORY_TURNS))); } catch { /* Storage may be unavailable. */ }
 }
 
 export function initChat(): void {
@@ -23,6 +94,13 @@ export function initChat(): void {
   const submit = document.querySelector<HTMLButtonElement>('[data-chat-submit]');
   if (!launcher || !panel || !close || !form || !input || !messages || !status || !submit) return;
 
+  let history = readHistory();
+  if (history.length) {
+    messages.replaceChildren();
+    history.forEach(turn => appendMessage(messages, turn.text, turn.role));
+  }
+  let lastMessage = '';
+
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
     launcher.setAttribute('aria-expanded', String(open));
@@ -34,32 +112,54 @@ export function initChat(): void {
     if (event.key === 'Escape' && !panel.hidden) { setOpen(false); launcher.focus(); }
   });
 
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const message = input.value.trim();
-    if (!message) { status.textContent = 'Please enter a message before sending.'; input.focus(); return; }
-    if (message.length > MAX_MESSAGE_LENGTH) { status.textContent = `Please keep your message under ${MAX_MESSAGE_LENGTH} characters.`; input.focus(); return; }
-    const endpoint = window.EVLOID_CHAT_ENDPOINT;
-    if (!endpoint) { status.textContent = 'Chat is not configured yet. Please use our contact page.'; return; }
-    appendMessage(messages, message, 'visitor');
+  const send = async (message: string, retrying = false): Promise<void> => {
+    lastMessage = message;
+    status.replaceChildren();
+    if (!retrying) {
+      appendMessage(messages, message, 'visitor');
+      history.push({ role: 'visitor', text: message });
+      saveHistory(history);
+    }
     input.value = '';
     input.disabled = true;
     submit.disabled = true;
-    status.textContent = 'Thinking…';
+    const typing = document.createElement('span');
+    typing.className = 'chat-widget__typing';
+    typing.textContent = 'EVLOID is typing';
+    typing.setAttribute('aria-label', 'EVLOID is typing');
+    status.append(typing);
     try {
+      const endpoint = window.EVLOID_CHAT_ENDPOINT;
+      if (!endpoint) throw new Error('Chat is not configured yet. Please use our contact page.');
       const response = await fetch(`${endpoint}/api/chat`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }),
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, history: history.slice(0, -1) }),
       });
       const payload = await response.json().catch(() => null) as { reply?: string; error?: string } | null;
       if (!response.ok || !payload?.reply) throw new Error(payload?.error || 'The chat service is unavailable.');
       appendMessage(messages, payload.reply, 'assistant');
-      status.textContent = '';
+      history.push({ role: 'assistant', text: payload.reply });
+      history = history.slice(-MAX_HISTORY_TURNS);
+      saveHistory(history);
+      status.replaceChildren();
     } catch (error) {
-      status.textContent = `${error instanceof Error ? error.message : 'Unable to send your message.'} Please try again.`;
+      status.replaceChildren(document.createTextNode(`${error instanceof Error ? error.message : 'Unable to send your message.'} `));
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'chat-widget__retry'; retry.textContent = 'Try again';
+      retry.addEventListener('click', () => { void send(lastMessage, true); });
+      status.append(retry);
     } finally {
       input.disabled = false;
       submit.disabled = false;
       input.focus();
     }
+  };
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message) { status.textContent = 'Please enter a message before sending.'; input.focus(); return; }
+    if (message.length > MAX_MESSAGE_LENGTH) { status.textContent = `Please keep your message under ${MAX_MESSAGE_LENGTH} characters.`; input.focus(); return; }
+    await send(message);
   });
 }

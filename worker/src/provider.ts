@@ -13,7 +13,9 @@ interface GroqResponse {
   choices?: Array<{ message?: { content?: string | null } }>;
 }
 
-export async function createReply(message: string, apiKey: string | undefined, signal: AbortSignal): Promise<string> {
+export interface ConversationTurn { role: 'user' | 'assistant'; content: string; }
+
+export async function createReply(message: string, history: ConversationTurn[], apiKey: string | undefined, signal: AbortSignal): Promise<string> {
   if (!apiKey) throw new ProviderError(503, 'The chat service is not configured.');
   let response: Response;
   try {
@@ -27,6 +29,7 @@ export async function createReply(message: string, apiKey: string | undefined, s
         max_completion_tokens: 360,
         messages: [
           { role: 'system', content: `${SYSTEM_PROMPT}\n\nEVLOID facts:\n${EVLOID_FACTS}` },
+          ...history,
           { role: 'user', content: message },
         ],
       }),
