@@ -1,3 +1,5 @@
+import { gsap } from 'gsap';
+
 declare global {
   interface Window { EVLOID_CHAT_ENDPOINT?: string; }
 }
@@ -9,6 +11,7 @@ const SESSION_STORAGE_KEY = 'evloid-chat-history-v1';
 type ChatRole = 'assistant' | 'visitor';
 interface ChatTurn { role: ChatRole; text: string; }
 type NavigationTarget = 'team' | 'projects' | 'services' | 'contact';
+type ChatState = 'closed' | 'opening' | 'open' | 'closing';
 interface ChatAction { type: 'navigate'; target: NavigationTarget; }
 interface ChatPayload { reply?: string; actions?: ChatAction[]; error?: string; }
 
@@ -109,6 +112,7 @@ function saveHistory(history: ChatTurn[]): void {
 
 export function initChat(): void {
   const launcher = document.querySelector<HTMLButtonElement>('[data-chat-launcher]');
+  const stage = document.querySelector<HTMLElement>('[data-chat-stage]');
   const panel = document.querySelector<HTMLElement>('[data-chat-panel]');
   const close = document.querySelector<HTMLButtonElement>('[data-chat-close]');
   const form = document.querySelector<HTMLFormElement>('[data-chat-form]');
@@ -116,7 +120,12 @@ export function initChat(): void {
   const messages = document.querySelector<HTMLElement>('[data-chat-messages]');
   const status = document.querySelector<HTMLElement>('[data-chat-status]');
   const submit = document.querySelector<HTMLButtonElement>('[data-chat-submit]');
-  if (!launcher || !panel || !close || !form || !input || !messages || !status || !submit) return;
+  if (!launcher || !stage || !panel || !close || !form || !input || !messages || !status || !submit) return;
+  const layers = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-layer]'));
+  const content = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-content]'));
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let state: ChatState = 'closed';
+  let timeline: gsap.core.Timeline | null = null;
 
   let history = readHistory();
   if (history.length) {
@@ -125,14 +134,53 @@ export function initChat(): void {
   }
   let lastMessage = '';
 
-  const setOpen = (open: boolean): void => {
-    panel.hidden = !open;
-    launcher.setAttribute('aria-expanded', String(open));
-    if (open) input.focus();
+  const finishOpen = (): void => {
+    gsap.set(layers, { autoAlpha: 0 });
+    gsap.set([panel, ...content], { xPercent: 0, y: 0, autoAlpha: 1, pointerEvents: 'auto' });
+    state = 'open';
+    input.focus();
   };
-  close.addEventListener('click', () => { setOpen(false); launcher.focus(); });
+  const openChat = (): void => {
+    if (state === 'open' || state === 'opening') return;
+    timeline?.kill();
+    state = 'opening';
+    stage.hidden = false;
+    launcher.setAttribute('aria-expanded', 'true');
+    gsap.set(layers, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
+    gsap.set(panel, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
+    gsap.set(content, { y: 10, autoAlpha: 0 });
+    if (reducedMotion.matches) {
+      gsap.set([...layers, panel, ...content], { xPercent: 0, y: 0, autoAlpha: 1 });
+      finishOpen();
+      return;
+    }
+    timeline = gsap.timeline({ defaults: { ease: 'power4.out' }, onComplete: finishOpen });
+    timeline
+      .to(layers[0], { xPercent: 0, duration: 0.5 }, 0)
+      .to(layers[1], { xPercent: 0, duration: 0.5 }, 0.08)
+      .to(layers[2], { xPercent: 0, duration: 0.5 }, 0.16)
+      .to(panel, { xPercent: 0, duration: 0.65 }, 0.24)
+      .to(content, { y: 0, autoAlpha: 1, duration: 0.38, stagger: 0.05 }, 0.54);
+  };
+  const closeChat = (): void => {
+    if (state === 'closed' || state === 'closing') return;
+    timeline?.kill();
+    state = 'closing';
+    launcher.setAttribute('aria-expanded', 'false');
+    gsap.to(panel, {
+      xPercent: 112, autoAlpha: 0, duration: reducedMotion.matches ? 0.01 : 0.36, ease: 'power3.in',
+      onComplete: () => {
+        stage.hidden = true;
+        gsap.set([...layers, panel, ...content], { clearProps: 'transform,opacity,visibility,pointerEvents' });
+        state = 'closed';
+        launcher.focus();
+      },
+    });
+  };
+  launcher.addEventListener('click', openChat);
+  close.addEventListener('click', closeChat);
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !panel.hidden) { setOpen(false); launcher.focus(); }
+    if (event.key === 'Escape' && state !== 'closed') closeChat();
   });
 
   const send = async (message: string, retrying = false): Promise<void> => {
