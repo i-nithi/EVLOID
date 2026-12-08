@@ -1,1 +1,1 @@
-var e=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{import("./chunks/main-67NHDSEZ.js"),import("./chunks/chat-AGGHJKCQ.js").then(({initChat:t})=>t())}))};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",e,{once:!0}):e();
+var e=()=>{requestAnimationFrame(()=>requestAnimationFrame(()=>{import("./chunks/main-67NHDSEZ.js"),import("./chunks/chat-7OJCJJXF.js").then(({initChat:t})=>t())}))};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",e,{once:!0}):e();
