@@ -133,6 +133,7 @@ export function initChat(): void {
     history.forEach(turn => appendMessage(messages, turn.text, turn.role));
   }
   let lastMessage = '';
+  const refreshPageLayout = (): void => { window.dispatchEvent(new Event('resize')); };
 
   const finishOpen = (): void => {
     gsap.set(layers, { autoAlpha: 0 });
@@ -146,6 +147,8 @@ export function initChat(): void {
     state = 'opening';
     stage.hidden = false;
     launcher.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('chat-split-open');
+    refreshPageLayout();
     gsap.set(layers, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
     gsap.set(panel, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
     gsap.set(content, { y: 10, autoAlpha: 0 });
@@ -167,6 +170,8 @@ export function initChat(): void {
     timeline?.kill();
     state = 'closing';
     launcher.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('chat-split-open');
+    refreshPageLayout();
     gsap.to(panel, {
       xPercent: 112, autoAlpha: 0, duration: reducedMotion.matches ? 0.01 : 0.36, ease: 'power3.in',
       onComplete: () => {
