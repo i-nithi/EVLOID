@@ -1,4 +1,6 @@
 import { createReply, ProviderError, type ConversationTurn } from './provider';
+import { authoritativeReply } from './factual-layer';
+import { INTELLIGENCE_VERSION } from './facts';
 
 interface Env { GROQ_API_KEY?: string; LOCAL_DEV_ORIGINS?: string; }
 const MAX_BODY_BYTES = 8_192;
@@ -59,6 +61,10 @@ export default {
       if ((item.role !== 'visitor' && item.role !== 'assistant') || typeof item.text !== 'string' || !item.text.trim() || item.text.length > MAX_MESSAGE_LENGTH) return json({ error: 'Conversation history is invalid.' }, 400, origin);
       history.push({ role: item.role === 'visitor' ? 'user' : 'assistant', content: item.text.trim() });
     }
+    // Straightforward company facts and safety boundaries are enforced before
+    // inference, so a model cannot forget founder-approved information.
+    const factual = authoritativeReply(message);
+    if (factual) return json(factual, 200, origin);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
@@ -75,3 +81,6 @@ export default {
     } finally { clearTimeout(timeout); }
   },
 };
+
+// Kept in the deployed bundle as a non-sensitive marker for release audits.
+void INTELLIGENCE_VERSION;
