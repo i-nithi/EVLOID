@@ -13,3 +13,4 @@ firebase-debug.log
 .env.local
 worker/.dev.vars
 worker/.env.local
+worker/.wrangler/
