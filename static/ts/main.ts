@@ -11,7 +11,6 @@ import { initTeamSection } from "./teamSection";
 import { initMobileLabScroll, initMobileScroll } from "./mobileScroll";
 import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
 import type { PromiseHeroController } from "./promiseHero";
-import { initChat } from "./chat";
 
 const onDomReady = (callback: () => void): void => {
   if (document.readyState === 'loading') {
@@ -792,4 +791,12 @@ onDomReady(() => initMobileScroll(progress => heroSculptureController?.setScroll
 onDomReady(() => initNearViewport('[data-lab]', initMobileLabScroll, '100% 0px'));
 
 onDomReady(() => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));
-onDomReady(initChat);
+onDomReady(() => {
+  const launcher = document.querySelector<HTMLButtonElement>('[data-chat-launcher]');
+  if (!launcher) return;
+  launcher.addEventListener('pointerenter', () => { void import('./chat'); }, { once: true });
+  launcher.addEventListener('focus', () => { void import('./chat'); }, { once: true });
+  launcher.addEventListener('click', () => {
+    void import('./chat').then(({ initChat }) => { initChat(); launcher.click(); });
+  }, { once: true });
+});

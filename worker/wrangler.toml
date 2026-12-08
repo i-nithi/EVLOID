@@ -1,6 +1,8 @@
 name = "evloid-ai"
 main = "src/index.ts"
 compatibility_date = "2026-12-08"
+workers_dev = true
+preview_urls = false
 
 # Configure only development origins here. Production https://evloid.com is
 # always permitted by the Worker.

@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 
+const PRODUCTION_CHAT_ENDPOINT = 'https://evloid-ai.antoniusjairusofficial.workers.dev';
+
 function localValue(name) {
   try {
     const env = readFileSync('.env.local', 'utf8');
@@ -10,7 +12,7 @@ function localValue(name) {
 }
 
 export function chatEndpoint() {
-  return (process.env.EVLOID_CHAT_ENDPOINT || localValue('EVLOID_CHAT_ENDPOINT')).trim().replace(/\/$/, '');
+  return (process.env.EVLOID_CHAT_ENDPOINT || localValue('EVLOID_CHAT_ENDPOINT') || PRODUCTION_CHAT_ENDPOINT).trim().replace(/\/$/, '');
 }
 
 export function chatConfigScript() {
