@@ -131,6 +131,9 @@
 .chat-widget__message a { color:inherit; text-decoration:underline; text-underline-offset:.15em; }
 .chat-widget__message--assistant { align-self:flex-start; background:rgba(242,244,241,.1); }
 .chat-widget__message--visitor { align-self:flex-end; background:#ffc928; color:#000; }
+.chat-widget__action-link { align-self:flex-start; border:1px solid #ffc928; color:#000; background:#ffc928; padding:.55rem .7rem; font:700 .68rem/1 var(--font-mono); letter-spacing:.04em; text-transform:uppercase; text-decoration:none; }
+.chat-widget__action-link:hover { background:#000; color:#ffc928; }
+.chat-widget__privacy { margin:.65rem 0 0; color:rgba(242,244,241,.68); font-size:.66rem; line-height:1.4; }
 .chat-widget__form { border-top:1px solid rgba(242,244,241,.18); padding:1rem 1.1rem 1.1rem; }
 .chat-widget__label { display:block; margin-bottom:.45rem; }
 .chat-widget__form textarea { width:100%; min-height:3.2rem; resize:vertical; border:1px solid rgba(242,244,241,.35); background:transparent; color:#f2f4f1; padding:.65rem; font:400 .88rem/1.45 var(--font-sans); }

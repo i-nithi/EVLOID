@@ -63,7 +63,7 @@ export default {
     const timeout = setTimeout(() => controller.abort(), 10_000);
     try {
       const reply = await createReply(message, history, env.GROQ_API_KEY, controller.signal);
-      return json({ reply }, 200, origin);
+      return json(reply, 200, origin);
     } catch (error) {
       if (error instanceof ProviderError) {
         const response = json({ error: error.message }, error.status, origin);

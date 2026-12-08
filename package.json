@@ -5,7 +5,8 @@
   "description": "Static website for Evloid",
   "scripts": {
     "dev": "node scripts/dev.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npx esbuild worker/src/index.ts --bundle --platform=browser --format=esm --outfile=/tmp/evloid-ai-worker-check.js",
+    "test": "node --test tests/*.test.mjs",
     "build": "rm -rf static/js/chunks && esbuild static/ts/bootstrap.ts --bundle --minify --format=esm --splitting --target=es2022 --outdir=static/js --entry-names=main --chunk-names=chunks/[name]-[hash] && node scripts/build.mjs",
     "preview": "npx serve dist"
   },

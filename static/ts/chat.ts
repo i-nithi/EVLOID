@@ -8,6 +8,16 @@ const SESSION_STORAGE_KEY = 'evloid-chat-history-v1';
 
 type ChatRole = 'assistant' | 'visitor';
 interface ChatTurn { role: ChatRole; text: string; }
+type NavigationTarget = 'team' | 'projects' | 'services' | 'contact';
+interface ChatAction { type: 'navigate'; target: NavigationTarget; }
+interface ChatPayload { reply?: string; actions?: ChatAction[]; error?: string; }
+
+const NAVIGATION_ACTIONS: Record<NavigationTarget, { href: string; label: string }> = {
+  team: { href: '/team/', label: 'Meet Our Team' },
+  projects: { href: '/projects/', label: 'Explore Our Projects' },
+  services: { href: '/services/', label: 'Explore Services' },
+  contact: { href: '/contact/', label: 'Contact Our Team' },
+};
 
 function safeUrl(value: string): string | null {
   try {
@@ -66,6 +76,20 @@ function appendMessage(container: HTMLElement, text: string, kind: 'assistant' |
     }
   }
   container.append(message);
+  container.scrollTop = container.scrollHeight;
+}
+
+function appendActions(container: HTMLElement, actions: unknown): void {
+  if (!Array.isArray(actions)) return;
+  for (const action of actions.slice(0, 1)) {
+    if (!action || action.type !== 'navigate' || typeof action.target !== 'string' || !(action.target in NAVIGATION_ACTIONS)) continue;
+    const item = NAVIGATION_ACTIONS[action.target as NavigationTarget];
+    const link = document.createElement('a');
+    link.className = 'chat-widget__action-link';
+    link.href = item.href;
+    link.textContent = item.label;
+    container.append(link);
+  }
   container.scrollTop = container.scrollHeight;
 }
 
@@ -135,9 +159,10 @@ export function initChat(): void {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, history: history.slice(0, -1) }),
       });
-      const payload = await response.json().catch(() => null) as { reply?: string; error?: string } | null;
+      const payload = await response.json().catch(() => null) as ChatPayload | null;
       if (!response.ok || !payload?.reply) throw new Error(payload?.error || 'The chat service is unavailable.');
       appendMessage(messages, payload.reply, 'assistant');
+      appendActions(messages, payload.actions);
       history.push({ role: 'assistant', text: payload.reply });
       history = history.slice(-MAX_HISTORY_TURNS);
       saveHistory(history);
@@ -148,6 +173,7 @@ export function initChat(): void {
       retry.type = 'button'; retry.className = 'chat-widget__retry'; retry.textContent = 'Try again';
       retry.addEventListener('click', () => { void send(lastMessage, true); });
       status.append(retry);
+      appendActions(messages, [{ type: 'navigate', target: 'contact' }]);
     } finally {
       input.disabled = false;
       submit.disabled = false;

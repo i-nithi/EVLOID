@@ -1,4 +1,5 @@
-import { EVLOID_FACTS, SYSTEM_PROMPT } from './facts';
+import { validateResponse, type ChatResponse } from './actions';
+import { SYSTEM_PROMPT } from './facts';
 
 const GROQ_CHAT_COMPLETIONS_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const GROQ_MODEL = 'openai/gpt-oss-20b';
@@ -15,7 +16,12 @@ interface GroqResponse {
 
 export interface ConversationTurn { role: 'user' | 'assistant'; content: string; }
 
-export async function createReply(message: string, history: ConversationTurn[], apiKey: string | undefined, signal: AbortSignal): Promise<string> {
+function redactObviousCredentials(text: string): string {
+  return text.replace(/(?:api[_ -]?key|password|secret|token)\s*[:=]\s*[^\s,;]{8,}/gi, '[redacted credential]')
+    .replace(/\b(?:sk|gsk)_[A-Za-z0-9_-]{16,}\b/g, '[redacted credential]');
+}
+
+export async function createReply(message: string, history: ConversationTurn[], apiKey: string | undefined, signal: AbortSignal): Promise<ChatResponse> {
   if (!apiKey) throw new ProviderError(503, 'The chat service is not configured.');
   let response: Response;
   try {
@@ -26,11 +32,12 @@ export async function createReply(message: string, history: ConversationTurn[], 
       body: JSON.stringify({
         model: GROQ_MODEL,
         temperature: 0.2,
-        max_completion_tokens: 360,
+        max_completion_tokens: 420,
+        response_format: { type: 'json_object' },
         messages: [
-          { role: 'system', content: `${SYSTEM_PROMPT}\n\nEVLOID facts:\n${EVLOID_FACTS}` },
-          ...history,
-          { role: 'user', content: message },
+          { role: 'system', content: SYSTEM_PROMPT },
+          ...history.map(turn => ({ ...turn, content: redactObviousCredentials(turn.content) })),
+          { role: 'user', content: redactObviousCredentials(message) },
         ],
       }),
     });
@@ -44,7 +51,11 @@ export async function createReply(message: string, history: ConversationTurn[], 
   }
   let payload: GroqResponse;
   try { payload = await response.json() as GroqResponse; } catch { throw new ProviderError(502, 'The chat service returned an invalid response.'); }
-  const reply = payload.choices?.[0]?.message?.content?.trim();
-  if (!reply) throw new ProviderError(502, 'The chat service returned an empty response.');
-  return reply;
+  const content = payload.choices?.[0]?.message?.content?.trim();
+  if (!content) throw new ProviderError(502, 'The chat service returned an empty response.');
+  try {
+    const result = validateResponse(JSON.parse(content));
+    if (!result) throw new Error('Invalid response contract');
+    return result;
+  } catch { throw new ProviderError(502, 'The chat service returned an invalid response.'); }
 }
