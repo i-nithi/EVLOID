@@ -1,3 +1,5 @@
+import { gsap } from 'gsap';
+
 declare global {
   interface Window { EVLOID_CHAT_ENDPOINT?: string; }
 }
@@ -119,10 +121,11 @@ export function initChat(): void {
   const status = document.querySelector<HTMLElement>('[data-chat-status]');
   const submit = document.querySelector<HTMLButtonElement>('[data-chat-submit]');
   if (!launcher || !stage || !panel || !close || !form || !input || !messages || !status || !submit) return;
+  const layers = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-layer]'));
+  const content = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-content]'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let state: ChatState = 'closed';
-  let settleTimer = 0;
-  let pageScrollY = 0;
+  let timeline: gsap.core.Timeline | null = null;
 
   let history = readHistory();
   if (history.length) {
@@ -131,37 +134,48 @@ export function initChat(): void {
   }
   let lastMessage = '';
 
-  const transitionDuration = (): number => reducedMotion.matches ? 0 : 340;
-  const refreshLayout = (): void => { window.dispatchEvent(new Event('resize')); };
-  const clearSettleTimer = (): void => { if (settleTimer) window.clearTimeout(settleTimer); settleTimer = 0; };
+  const finishOpen = (): void => {
+    gsap.set(layers, { autoAlpha: 0 });
+    gsap.set([panel, ...content], { xPercent: 0, y: 0, autoAlpha: 1, pointerEvents: 'auto' });
+    state = 'open';
+    input.focus();
+  };
   const openChat = (): void => {
     if (state === 'open' || state === 'opening') return;
-    clearSettleTimer();
+    timeline?.kill();
     state = 'opening';
-    pageScrollY = window.scrollY;
     stage.hidden = false;
     launcher.setAttribute('aria-expanded', 'true');
-    requestAnimationFrame(() => {
-      document.body.classList.add('chat-split-open');
-      stage.classList.add('is-open');
-      refreshLayout();
-    });
-    settleTimer = window.setTimeout(() => { state = 'open'; input.focus(); }, transitionDuration());
+    gsap.set(layers, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
+    gsap.set(panel, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
+    gsap.set(content, { y: 10, autoAlpha: 0 });
+    if (reducedMotion.matches) {
+      gsap.set([...layers, panel, ...content], { xPercent: 0, y: 0, autoAlpha: 1 });
+      finishOpen();
+      return;
+    }
+    timeline = gsap.timeline({ defaults: { ease: 'power4.out' }, onComplete: finishOpen });
+    timeline
+      .to(layers[0], { xPercent: 0, duration: 0.5 }, 0)
+      .to(layers[1], { xPercent: 0, duration: 0.5 }, 0.08)
+      .to(layers[2], { xPercent: 0, duration: 0.5 }, 0.16)
+      .to(panel, { xPercent: 0, duration: 0.65 }, 0.24)
+      .to(content, { y: 0, autoAlpha: 1, duration: 0.38, stagger: 0.05 }, 0.54);
   };
   const closeChat = (): void => {
     if (state === 'closed' || state === 'closing') return;
-    clearSettleTimer();
+    timeline?.kill();
     state = 'closing';
     launcher.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('chat-split-open');
-    stage.classList.remove('is-open');
-    refreshLayout();
-    settleTimer = window.setTimeout(() => {
-      stage.hidden = true;
-      state = 'closed';
-      window.scrollTo(0, pageScrollY);
-      launcher.focus();
-    }, transitionDuration());
+    gsap.to(panel, {
+      xPercent: 112, autoAlpha: 0, duration: reducedMotion.matches ? 0.01 : 0.36, ease: 'power3.in',
+      onComplete: () => {
+        stage.hidden = true;
+        gsap.set([...layers, panel, ...content], { clearProps: 'transform,opacity,visibility,pointerEvents' });
+        state = 'closed';
+        launcher.focus();
+      },
+    });
   };
   launcher.addEventListener('click', openChat);
   close.addEventListener('click', closeChat);

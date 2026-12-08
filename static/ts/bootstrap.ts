@@ -1,3 +1,5 @@
+import { initChat } from './chat';
+
 /*
  * Critical-path bootstrap.
  *
@@ -6,19 +8,16 @@
  * paint before the interaction runtime, GSAP, or any WebGL code is fetched.
  */
 const startApplication = (): void => {
+  // The fixed launcher is immediately actionable. Keep its small controller in
+  // the entry bundle so an early click cannot occur before a lazy chunk loads.
+  initChat();
   // Two frames establish a paint boundary; this is scheduling, not a timed
   // delay. The interactive runtime remains loaded immediately afterwards.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     void import('./main');
-    // The launcher is fixed and visible from first paint. Initialise its small
-    // interaction module independently of the larger animation runtime so a
-    // visitor's first click is never lost while that runtime is loading.
-    void import('./chat').then(({ initChat }) => initChat());
   }));
 };
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', startApplication, { once: true });
-} else {
-  startApplication();
-}
+// This module is placed after the launcher markup. Initialise immediately so
+// the first visible click is never lost in the DOMContentLoaded boundary.
+startApplication();

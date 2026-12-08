@@ -96,7 +96,10 @@ async function serveFile(req, res, filePath) {
 
 let buildCount = 0;
 const esbuildCtx = await context({
-  entryPoints: ['static/ts/main.ts'],
+  // Match production: bootstrap initializes the independently loaded chat
+  // controller as well as the main page runtime. Building main.ts directly
+  // left the visible launcher without its click handler in development.
+  entryPoints: ['static/ts/bootstrap.ts'],
   bundle: true,
   sourcemap: 'inline',
   format: 'iife',
