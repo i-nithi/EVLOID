@@ -64,6 +64,22 @@ function nearBottom(container: HTMLElement): boolean {
   return container.scrollHeight - container.scrollTop - container.clientHeight < 80;
 }
 
+function addCopyControl(body: HTMLElement, text: string): void {
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'chat-widget__copy';
+  button.setAttribute('aria-label', 'Copy response'); button.title = 'Copy response';
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="11" height="11" rx="2"></rect><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path></svg>';
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      button.setAttribute('aria-label', 'Response copied'); button.title = 'Copied';
+      button.classList.add('is-copied');
+      window.setTimeout(() => { button.setAttribute('aria-label', 'Copy response'); button.title = 'Copy response'; button.classList.remove('is-copied'); }, 2000);
+    } catch { button.setAttribute('aria-label', 'Copy failed'); button.title = 'Copy failed'; }
+  });
+  body.append(button);
+}
+
 function appendMessage(container: HTMLElement, text: string, kind: 'assistant' | 'visitor'): HTMLElement {
   const shouldScroll = nearBottom(container);
   const message = document.createElement('div');
@@ -100,6 +116,7 @@ function appendMessage(container: HTMLElement, text: string, kind: 'assistant' |
         body.append(paragraph);
       }
     }
+    addCopyControl(body, text);
   }
   container.append(message);
   if (shouldScroll) container.scrollTop = container.scrollHeight;
@@ -116,7 +133,8 @@ function appendActions(container: HTMLElement, actions: unknown): void {
     link.href = item.href;
     link.textContent = item.label;
     const body = container.lastElementChild?.querySelector('.chat-widget__message-body');
-    (body || container).append(link);
+    if (body) body.insertBefore(link, body.querySelector('.chat-widget__copy'));
+    else container.append(link);
   }
 }
 
@@ -139,12 +157,13 @@ export function initChat(): void {
   const stage = document.querySelector<HTMLElement>('[data-chat-stage]');
   const panel = document.querySelector<HTMLElement>('[data-chat-panel]');
   const close = document.querySelector<HTMLButtonElement>('[data-chat-close]');
+  const newChat = document.querySelector<HTMLButtonElement>('[data-chat-new]');
   const form = document.querySelector<HTMLFormElement>('[data-chat-form]');
   const input = document.querySelector<HTMLTextAreaElement>('[data-chat-input]');
   const messages = document.querySelector<HTMLElement>('[data-chat-messages]');
   const status = document.querySelector<HTMLElement>('[data-chat-status]');
   const submit = document.querySelector<HTMLButtonElement>('[data-chat-submit]');
-  if (!launcher || !stage || !panel || !close || !form || !input || !messages || !status || !submit) return;
+  if (!launcher || !stage || !panel || !close || !newChat || !form || !input || !messages || !status || !submit) return;
   const layers = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-layer]'));
   const content = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-content]'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -159,12 +178,27 @@ export function initChat(): void {
   input.addEventListener('input', updateComposer);
   updateComposer();
 
+  const greeting = messages.firstElementChild?.cloneNode(true) as HTMLElement | undefined;
+  const greetingText = greeting?.querySelector('p');
+  if (greetingText) {
+    greetingText.textContent = "Hello there, welcome to Evloid! I'm Evloid's Personal Intelligence Engine.";
+    const question = document.createElement('p'); question.className = 'chat-widget__welcome-question'; question.textContent = 'What are we building today?';
+    greetingText.after(question);
+  }
   let history = readHistory();
   if (history.length) {
     messages.replaceChildren();
     history.forEach(turn => appendMessage(messages, turn.text, turn.role));
-  }
+  } else if (greeting) messages.replaceChildren(greeting.cloneNode(true));
   let lastMessage = '';
+  newChat.addEventListener('click', () => {
+    if (sending) return;
+    if ((history.length || input.value.trim()) && !window.confirm('Start a new conversation? This will clear the current chat and draft.')) return;
+    history = []; saveHistory(history); lastMessage = '';
+    messages.replaceChildren();
+    if (greeting) messages.append(greeting.cloneNode(true));
+    status.replaceChildren(); input.value = ''; updateComposer(); input.focus();
+  });
   const refreshPageLayout = (): void => { window.dispatchEvent(new Event('resize')); };
 
   const finishOpen = (): void => {
@@ -224,6 +258,7 @@ export function initChat(): void {
   const send = async (message: string, retrying = false): Promise<void> => {
     if (sending) return;
     sending = true;
+    newChat.disabled = true;
     lastMessage = message;
     status.replaceChildren();
     if (!retrying) {
@@ -272,6 +307,7 @@ export function initChat(): void {
       appendActions(messages, [{ type: 'navigate', target: 'contact' }]);
     } finally {
       sending = false;
+      newChat.disabled = false;
       input.disabled = false;
       updateComposer();
       if (state === 'open') input.focus();
