@@ -130,7 +130,6 @@ export function initChat(): void {
     launcher.setAttribute('aria-expanded', String(open));
     if (open) input.focus();
   };
-  launcher.addEventListener('click', () => setOpen(panel.hidden));
   close.addEventListener('click', () => { setOpen(false); launcher.focus(); });
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !panel.hidden) { setOpen(false); launcher.focus(); }

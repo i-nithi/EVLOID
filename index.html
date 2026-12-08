@@ -739,6 +739,26 @@
 
   <script src="/static/js/web3forms-config.js" defer></script>
   <script src="/static/js/chat-config.js" defer></script>
+  <script>
+    (() => {
+      const launcher = document.querySelector('[data-chat-launcher]');
+      const panel = document.querySelector('[data-chat-panel]');
+      const close = document.querySelector('[data-chat-close]');
+      const input = document.querySelector('[data-chat-input]');
+      if (!launcher || !panel) return;
+      const open = () => {
+        panel.hidden = false;
+        launcher.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => input?.focus());
+      };
+      launcher.addEventListener('click', open);
+      close?.addEventListener('click', () => {
+        panel.hidden = true;
+        launcher.setAttribute('aria-expanded', 'false');
+        launcher.focus();
+      });
+    })();
+  </script>
   <script src="/static/js/main.js" type="module"></script>
 </body>
 </html>

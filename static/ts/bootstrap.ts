@@ -10,6 +10,10 @@ const startApplication = (): void => {
   // delay. The interactive runtime remains loaded immediately afterwards.
   requestAnimationFrame(() => requestAnimationFrame(() => {
     void import('./main');
+    // The launcher is fixed and visible from first paint. Initialise its small
+    // interaction module independently of the larger animation runtime so a
+    // visitor's first click is never lost while that runtime is loading.
+    void import('./chat').then(({ initChat }) => initChat());
   }));
 };
 

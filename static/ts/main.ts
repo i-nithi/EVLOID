@@ -791,12 +791,3 @@ onDomReady(() => initMobileScroll(progress => heroSculptureController?.setScroll
 onDomReady(() => initNearViewport('[data-lab]', initMobileLabScroll, '100% 0px'));
 
 onDomReady(() => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));
-onDomReady(() => {
-  const launcher = document.querySelector<HTMLButtonElement>('[data-chat-launcher]');
-  if (!launcher) return;
-  launcher.addEventListener('pointerenter', () => { void import('./chat'); }, { once: true });
-  launcher.addEventListener('focus', () => { void import('./chat'); }, { once: true });
-  launcher.addEventListener('click', () => {
-    void import('./chat').then(({ initChat }) => { initChat(); launcher.click(); });
-  }, { once: true });
-});
