@@ -11,3 +11,5 @@ firebase-debug.log
 
 # Local build configuration
 .env.local
+worker/.dev.vars
+worker/.env.local

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { transform } from 'esbuild';
 import { web3FormsConfigScript } from './web3forms-config.mjs';
+import { chatConfigScript } from './chat-config.mjs';
 import { pages, renderPage, sitemap } from './site-pages.mjs';
 
 await rm('dist', { recursive: true, force: true });
@@ -45,3 +46,4 @@ const retiredAssets = /(?:pseudocode|pallindrome|palindrome)/i;
 await cp('static', 'dist/static', { recursive: true, filter: (source) => !source.includes('/ts/') && !source.endsWith('/ts') && !retiredAssets.test(source) });
 await writeFile(`dist/static/css/${cssFileName}`, minifiedCss);
 await writeFile('dist/static/js/web3forms-config.js', web3FormsConfigScript());
+await writeFile('dist/static/js/chat-config.js', chatConfigScript());

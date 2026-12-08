@@ -4,6 +4,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { context } from 'esbuild';
 import { web3FormsConfigScript } from './web3forms-config.mjs';
+import { chatConfigScript } from './chat-config.mjs';
 import { pages, renderPage, sitemap } from './site-pages.mjs';
 
 const ROOT = process.cwd();
@@ -128,6 +129,12 @@ const server = http.createServer(async (req, res) => {
   if (req.url?.split('?')[0] === '/static/js/web3forms-config.js') {
     res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(req.method === 'HEAD' ? undefined : web3FormsConfigScript());
+    return;
+  }
+
+  if (req.url?.split('?')[0] === '/static/js/chat-config.js') {
+    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(req.method === 'HEAD' ? undefined : chatConfigScript());
     return;
   }
 

@@ -1,0 +1,8 @@
+name = "evloid-ai"
+main = "src/index.ts"
+compatibility_date = "2026-12-08"
+
+# Configure only development origins here. Production https://evloid.com is
+# always permitted by the Worker.
+[vars]
+LOCAL_DEV_ORIGINS = "http://127.0.0.1:3000,http://localhost:3000"

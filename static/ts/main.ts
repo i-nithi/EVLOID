@@ -11,6 +11,7 @@ import { initTeamSection } from "./teamSection";
 import { initMobileLabScroll, initMobileScroll } from "./mobileScroll";
 import { initNearViewport, isMobilePerformanceTarget, updateMobilePinAnchoring, removeMobilePinAnchoring } from "./mobilePerformance";
 import type { PromiseHeroController } from "./promiseHero";
+import { initChat } from "./chat";
 
 const onDomReady = (callback: () => void): void => {
   if (document.readyState === 'loading') {
@@ -791,3 +792,4 @@ onDomReady(() => initMobileScroll(progress => heroSculptureController?.setScroll
 onDomReady(() => initNearViewport('[data-lab]', initMobileLabScroll, '100% 0px'));
 
 onDomReady(() => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));
+onDomReady(initChat);
