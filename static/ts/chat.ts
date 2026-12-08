@@ -24,15 +24,15 @@ const NAVIGATION_ACTIONS: Record<NavigationTarget, { href: string; label: string
 
 function safeUrl(value: string): string | null {
   try {
-    const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+    const url = new URL(value, location.origin);
+    return url.origin === location.origin && Object.values(NAVIGATION_ACTIONS).some(action => action.href === url.pathname) && !url.search && !url.hash ? url.pathname : null;
   } catch { return null; }
 }
 
 /** Render the deliberately small Markdown subset used by the assistant.
  * Text is always created as text nodes: raw HTML is never interpreted. */
 function appendInlineMarkdown(target: HTMLElement, source: string): void {
-  const token = /\[([^\]]+)\]\(([^\s)]+)\)|(\*\*[^*]+\*\*)/g;
+  const token = /\[([^\]]+)\]\(([^\s)]+)\)|(\*\*[^*]+\*\*)|(`[^`]+`)|(\*[^*]+\*)/g;
   let cursor = 0;
   for (const match of source.matchAll(token)) {
     target.append(document.createTextNode(source.slice(cursor, match.index)));
@@ -46,40 +46,64 @@ function appendInlineMarkdown(target: HTMLElement, source: string): void {
         link.textContent = match[1];
         target.append(link);
       } else target.append(document.createTextNode(match[0]));
-    } else {
+    } else if (match[3]) {
       const strong = document.createElement('strong');
       strong.textContent = match[3].slice(2, -2);
       target.append(strong);
+    } else {
+      const element = document.createElement(match[4] ? 'code' : 'em');
+      element.textContent = (match[4] || match[5]).slice(1, -1);
+      target.append(element);
     }
     cursor = (match.index || 0) + match[0].length;
   }
   target.append(document.createTextNode(source.slice(cursor)));
 }
 
-function appendMessage(container: HTMLElement, text: string, kind: 'assistant' | 'visitor'): void {
+function nearBottom(container: HTMLElement): boolean {
+  return container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+}
+
+function appendMessage(container: HTMLElement, text: string, kind: 'assistant' | 'visitor'): HTMLElement {
+  const shouldScroll = nearBottom(container);
   const message = document.createElement('div');
   message.className = `chat-widget__message chat-widget__message--${kind}`;
   if (kind === 'visitor') message.textContent = text;
   else {
+    const avatar = document.createElement('img');
+    avatar.className = 'chat-widget__avatar'; avatar.src = '/static/img/evloid-favicon-2026-32.png'; avatar.alt = '';
+    const body = document.createElement('div'); body.className = 'chat-widget__message-body';
+    const sender = document.createElement('span'); sender.className = 'chat-widget__sender'; sender.textContent = 'EVLOID';
+    body.append(sender); message.append(avatar, body);
     const lines = text.split(/\r?\n/);
-    let list: HTMLUListElement | null = null;
+    let list: HTMLOListElement | HTMLUListElement | null = null;
+    let code: HTMLElement | null = null;
     for (const line of lines) {
-      const item = line.match(/^\s*[-*]\s+(.+)$/);
+      if (/^\s*```/.test(line)) {
+        if (code) code = null;
+        else { const pre = document.createElement('pre'); code = document.createElement('code'); pre.append(code); body.append(pre); }
+        list = null; continue;
+      }
+      if (code) { code.textContent += (code.textContent ? '\n' : '') + line; continue; }
+      const item = line.match(/^\s*(?:([-*])|(\d+)\.)\s+(.+)$/);
       if (item) {
-        if (!list) { list = document.createElement('ul'); message.append(list); }
+        const tag = item[2] ? 'OL' : 'UL';
+        if (!list || list.tagName !== tag) { list = document.createElement(item[2] ? 'ol' : 'ul'); body.append(list); }
         const li = document.createElement('li');
-        appendInlineMarkdown(li, item[1]);
+        appendInlineMarkdown(li, item[3]);
         list.append(li);
       } else {
         list = null;
+        if (!line.trim()) continue;
         const paragraph = document.createElement('p');
         appendInlineMarkdown(paragraph, line);
-        message.append(paragraph);
+        body.append(paragraph);
       }
     }
   }
   container.append(message);
-  container.scrollTop = container.scrollHeight;
+  if (shouldScroll) container.scrollTop = container.scrollHeight;
+  return message;
 }
 
 function appendActions(container: HTMLElement, actions: unknown): void {
@@ -91,9 +115,9 @@ function appendActions(container: HTMLElement, actions: unknown): void {
     link.className = 'chat-widget__action-link';
     link.href = item.href;
     link.textContent = item.label;
-    container.append(link);
+    const body = container.lastElementChild?.querySelector('.chat-widget__message-body');
+    (body || container).append(link);
   }
-  container.scrollTop = container.scrollHeight;
 }
 
 function readHistory(): ChatTurn[] {
@@ -126,6 +150,14 @@ export function initChat(): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let state: ChatState = 'closed';
   let timeline: gsap.core.Timeline | null = null;
+  let sending = false;
+  const updateComposer = (): void => {
+    input.style.height = 'auto';
+    input.style.height = `${Math.min(Math.max(input.scrollHeight, 38), 150)}px`;
+    submit.disabled = sending || !input.value.trim();
+  };
+  input.addEventListener('input', updateComposer);
+  updateComposer();
 
   let history = readHistory();
   if (history.length) {
@@ -144,6 +176,7 @@ export function initChat(): void {
   const openChat = (): void => {
     if (state === 'open' || state === 'opening') return;
     timeline?.kill();
+    gsap.killTweensOf(panel);
     state = 'opening';
     stage.hidden = false;
     launcher.setAttribute('aria-expanded', 'true');
@@ -189,6 +222,8 @@ export function initChat(): void {
   });
 
   const send = async (message: string, retrying = false): Promise<void> => {
+    if (sending) return;
+    sending = true;
     lastMessage = message;
     status.replaceChildren();
     if (!retrying) {
@@ -198,12 +233,19 @@ export function initChat(): void {
     }
     input.value = '';
     input.disabled = true;
-    submit.disabled = true;
-    const typing = document.createElement('span');
-    typing.className = 'chat-widget__typing';
-    typing.textContent = 'EVLOID is typing';
+    updateComposer();
+    const typing = document.createElement('div');
+    typing.className = 'chat-widget__message chat-widget__message--assistant';
+    const avatar = document.createElement('img'); avatar.className = 'chat-widget__avatar'; avatar.src = '/static/img/evloid-favicon-2026-32.png'; avatar.alt = '';
+    const dots = document.createElement('span');
+    dots.className = 'chat-widget__typing';
+    for (let i = 0; i < 3; i++) dots.append(document.createElement('i'));
     typing.setAttribute('aria-label', 'EVLOID is typing');
-    status.append(typing);
+    typing.setAttribute('role', 'status');
+    typing.append(avatar, dots);
+    const shouldScroll = nearBottom(messages);
+    messages.append(typing);
+    if (shouldScroll) messages.scrollTop = messages.scrollHeight;
     try {
       const endpoint = window.EVLOID_CHAT_ENDPOINT;
       if (!endpoint) throw new Error('Chat is not configured yet. Please use our contact page.');
@@ -213,6 +255,7 @@ export function initChat(): void {
       });
       const payload = await response.json().catch(() => null) as ChatPayload | null;
       if (!response.ok || !payload?.reply) throw new Error(payload?.error || 'The chat service is unavailable.');
+      typing.remove();
       appendMessage(messages, payload.reply, 'assistant');
       appendActions(messages, payload.actions);
       history.push({ role: 'assistant', text: payload.reply });
@@ -220,6 +263,7 @@ export function initChat(): void {
       saveHistory(history);
       status.replaceChildren();
     } catch (error) {
+      typing.remove();
       status.replaceChildren(document.createTextNode(`${error instanceof Error ? error.message : 'Unable to send your message.'} `));
       const retry = document.createElement('button');
       retry.type = 'button'; retry.className = 'chat-widget__retry'; retry.textContent = 'Try again';
@@ -227,9 +271,10 @@ export function initChat(): void {
       status.append(retry);
       appendActions(messages, [{ type: 'navigate', target: 'contact' }]);
     } finally {
+      sending = false;
       input.disabled = false;
-      submit.disabled = false;
-      input.focus();
+      updateComposer();
+      if (state === 'open') input.focus();
     }
   };
 

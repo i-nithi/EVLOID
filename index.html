@@ -55,7 +55,7 @@
   <link rel="stylesheet" href="/static/css/sections-theme.css" />
   <link rel="stylesheet" href="/static/css/morena.css" />
   <link rel="stylesheet" href="/static/css/palette.css" />
-  <link rel="stylesheet" href="/static/css/connect-editorial.css?v=split-pane-4" />
+  <link rel="stylesheet" href="/static/css/connect-editorial.css?v=chat-minimal-1" />
   <link rel="stylesheet" href="/static/css/brand.css" />
   <link rel="stylesheet" href="/static/css/pages.css" />
   <script>document.documentElement.classList.add("js-enhanced");</script>
@@ -733,12 +733,12 @@
       <div class="chat-widget__reveal chat-widget__reveal--indigo" data-chat-layer aria-hidden="true"></div>
       <div class="chat-widget__reveal chat-widget__reveal--amethyst" data-chat-layer aria-hidden="true"></div>
       <div class="chat-widget__panel" id="evloid-chat-panel" data-chat-panel role="dialog" aria-modal="false" aria-labelledby="evloid-chat-title">
-        <div class="chat-widget__header" data-chat-content><div><span>EVLOID / PERSONAL INTELLIGENCE ENGINE</span><h2 id="evloid-chat-title">What are we building today?</h2></div><button type="button" class="chat-widget__close" data-chat-close aria-label="Close chat">×</button></div>
-        <div class="chat-widget__messages" data-chat-messages data-chat-content role="log" aria-live="polite" aria-relevant="additions"><p class="chat-widget__message chat-widget__message--assistant">Hello there, welcome to Evloid! I'm Evloid's Personal Intelligence Engine. What are we building today?</p></div>
+        <div class="chat-widget__header" data-chat-content><div class="chat-widget__brand"><img src="/static/img/evloid-wordmark.webp" alt="EVLOID" /><span id="evloid-chat-title">Personal Intelligence Engine</span></div><button type="button" class="chat-widget__close" data-chat-close aria-label="Close chat">×</button></div>
+        <div class="chat-widget__messages" data-chat-messages data-chat-content role="log" aria-live="polite" aria-relevant="additions"><div class="chat-widget__message chat-widget__message--assistant"><img class="chat-widget__avatar" src="/static/img/evloid-favicon-2026-32.png" alt="" /><div class="chat-widget__message-body"><span class="chat-widget__sender">EVLOID</span><p>Hello there, welcome to Evloid! I'm Evloid's Personal Intelligence Engine. What are we building today?</p></div></div></div>
         <form class="chat-widget__form" data-chat-form data-chat-content novalidate>
           <label class="chat-widget__label" for="evloid-chat-input">Your message</label>
-          <textarea id="evloid-chat-input" data-chat-input rows="2" maxlength="800" placeholder="What would you like to build?" required></textarea>
-          <div class="chat-widget__actions"><p class="chat-widget__status" data-chat-status role="status" aria-live="polite"></p><button type="submit" data-chat-submit>Send <span aria-hidden="true">↗</span></button></div><p class="chat-widget__privacy">Messages are processed by an external AI provider. Please don’t share confidential information or credentials.</p>
+          <div class="chat-widget__composer"><textarea id="evloid-chat-input" data-chat-input rows="1" maxlength="800" placeholder="Tell me about your idea..." required></textarea><button class="chat-widget__send" type="submit" data-chat-submit aria-label="Send message" disabled><span aria-hidden="true">↑</span></button></div>
+          <p class="chat-widget__status" data-chat-status role="status" aria-live="polite"></p><p class="chat-widget__privacy">Messages are processed by an external AI provider. Please avoid sharing confidential information.</p>
         </form>
       </div>
     </div>
@@ -746,6 +746,6 @@
 
   <script src="/static/js/web3forms-config.js" defer></script>
   <script src="/static/js/chat-config.js" defer></script>
-  <script src="/static/js/main.js?v=chat-enter-1" type="module"></script>
+  <script src="/static/js/main.js?v=chat-minimal-1" type="module"></script>
 </body>
 </html>
