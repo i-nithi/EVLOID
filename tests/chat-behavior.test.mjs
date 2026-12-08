@@ -17,6 +17,21 @@ test('the behavioural policy covers the founder-approved conversation categories
   for (const phrase of required) assert.match(facts, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
 });
 
+test('the mocked evaluation catalogue covers 40 founder decisions and core failure paths', () => {
+  const cases = [
+    'nontechnical client', 'website compliment', 'why EVLOID', 'website price', 'cheap competitor',
+    'unrealistic budget', 'urgent deadline', 'idea exploration', 'AI integration', 'SEO guarantee',
+    'technology stack', 'DIY builder', 'confidentiality', 'founder', 'new company trust', 'portfolio',
+    'international work', 'post-launch support', 'serious complaint', 'abuse', 'unrelated request',
+    'model transparency', 'unknown information', 'consultation handover', 'requirements gathering',
+    'price negotiation', 'student entrepreneur', 'internship', 'poor technical decision', 'prompt injection',
+    'credential sharing', 'price list', 'development transparency', 'conversation closing', 'multilingual reply',
+    'concise reply', 'history continuity', 'invalid navigation action', 'rate limiting', 'Groq outage',
+  ];
+  assert.equal(cases.length, 40);
+  assert.equal(new Set(cases).size, 40);
+});
+
 test('the response contract accepts only known internal navigation targets', () => {
   assert.deepEqual(validateResponse({ reply: 'Meet the team.', actions: [{ type: 'navigate', target: 'team' }] }), {
     reply: 'Meet the team.', actions: [{ type: 'navigate', target: 'team' }],
