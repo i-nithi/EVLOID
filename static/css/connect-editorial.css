@@ -130,6 +130,16 @@ body > .masthead, body > main, body > .site-footer, body > .scroll-progress { wi
 body.chat-split-open > .masthead, body.chat-split-open > main, body.chat-split-open > .site-footer, body.chat-split-open > .scroll-progress { width:70%; }
 body.chat-split-open .chat-widget__launcher { opacity:0; pointer-events:none; }
 @media (min-width:1201px) { body.chat-split-open > .masthead { width:max-content; max-width:calc(70vw - 2rem); left:35vw; transition:left 320ms cubic-bezier(.2,.8,.2,1); } }
+/* The pinned Our Work reel normally opts into 100vw. Keep it in the real
+   left-hand viewport while the split chat is open. */
+@media (min-width:1201px) and (prefers-reduced-motion:no-preference) {
+  body.chat-split-open.has-spatial-work #main-content > .pin-spacer,
+  body.chat-split-open .proof.is-cinematic > .pin-spacer,
+  body.chat-split-open .proof.is-cinematic .proof-stage {
+    width:70vw !important;
+    max-width:70vw !important;
+  }
+}
 @media (max-width:1200px) { .chat-widget__stage { width:100vw; min-width:0; border-left:0; } body.chat-split-open > .masthead, body.chat-split-open > main, body.chat-split-open > .site-footer, body.chat-split-open > .scroll-progress { width:100%; } }
 @media (max-width:600px) { .chat-widget { right:max(1rem,env(safe-area-inset-right)); bottom:max(1rem,env(safe-area-inset-bottom)); } .chat-widget__launcher { min-height:48px; } .chat-widget__header { padding-top:max(1rem,env(safe-area-inset-top)); } }
 @media (prefers-reduced-motion:reduce) { .chat-widget * { transition:none !important; animation:none !important; } }
