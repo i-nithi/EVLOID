@@ -126,8 +126,8 @@
 .chat-widget__form { border-top:1px solid var(--chat-border); padding:1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom)); background:var(--chat-midnight); }.chat-widget__privacy { margin:.65rem 0 0; color:var(--chat-muted); font-size:.66rem; line-height:1.4; }.chat-widget__label { display:block; margin-bottom:.45rem; }.chat-widget__form textarea { width:100%; min-height:5rem; max-height:20dvh; resize:vertical; border:1px solid var(--chat-border); background:var(--chat-input); color:var(--chat-text); padding:.65rem; font:400 .88rem/1.45 var(--font-sans); }.chat-widget__form textarea::placeholder { color:var(--chat-muted); }.chat-widget__form textarea:focus-visible,.chat-widget button:focus-visible { outline:2px solid var(--chat-ocean); outline-offset:3px; }.chat-widget__actions { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-top:.7rem; }.chat-widget__status { min-height:1.2em; margin:0; color:var(--chat-secondary); font-size:.72rem; line-height:1.35; }.chat-widget__typing::after { content:'…'; display:inline-block; width:1.2em; overflow:hidden; vertical-align:bottom; animation:chat-typing 1s steps(4,end) infinite; }.chat-widget__retry { border:0; background:transparent; color:var(--chat-ocean); padding:0; font:inherit; text-decoration:underline; cursor:pointer; }.chat-widget__actions button { border:1px solid var(--chat-ocean); background:var(--chat-ocean); color:var(--chat-midnight); padding:.55rem .8rem; cursor:pointer; font:700 .7rem/1 var(--font-mono); text-transform:uppercase; }.chat-widget__actions button:disabled { opacity:.65; cursor:wait; }
 @keyframes chat-typing { from { width:0; } to { width:1.2em; } }
 /* A real split layout: the page reflows into the left pane; the chat never overlays it. */
-body > .masthead, body > main, body > .site-footer, body > .scroll-progress { width:100%; transition:width 320ms cubic-bezier(.2,.8,.2,1); }
-body.chat-split-open > .masthead, body.chat-split-open > main, body.chat-split-open > .site-footer, body.chat-split-open > .scroll-progress { width:70%; }
+body > main, body > .site-footer, body > .scroll-progress { width:100%; transition:width 320ms cubic-bezier(.2,.8,.2,1); }
+body.chat-split-open > main, body.chat-split-open > .site-footer, body.chat-split-open > .scroll-progress { width:70%; }
 body.chat-split-open .chat-widget__launcher { opacity:0; pointer-events:none; }
 @media (min-width:1201px) { body.chat-split-open > .masthead { width:max-content; max-width:calc(70vw - 2rem); left:35vw; transition:left 320ms cubic-bezier(.2,.8,.2,1); } }
 /* The pinned Our Work reel normally opts into 100vw. Keep it in the real
@@ -140,7 +140,7 @@ body.chat-split-open .chat-widget__launcher { opacity:0; pointer-events:none; }
     max-width:70vw !important;
   }
 }
-@media (max-width:1200px) { .chat-widget__stage { width:100vw; min-width:0; border-left:0; } body.chat-split-open > .masthead, body.chat-split-open > main, body.chat-split-open > .site-footer, body.chat-split-open > .scroll-progress { width:100%; } }
+@media (max-width:1200px) { .chat-widget__stage { width:100vw; min-width:0; border-left:0; } body.chat-split-open > main, body.chat-split-open > .site-footer, body.chat-split-open > .scroll-progress { width:100%; } }
 @media (max-width:600px) { .chat-widget { right:max(1rem,env(safe-area-inset-right)); bottom:max(1rem,env(safe-area-inset-bottom)); } .chat-widget__launcher { min-height:48px; } .chat-widget__header { padding-top:max(1rem,env(safe-area-inset-top)); } }
 @media (prefers-reduced-motion:reduce) { .chat-widget * { transition:none !important; animation:none !important; } }
 
