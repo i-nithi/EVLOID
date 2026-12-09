@@ -1,4 +1,5 @@
 import { initChat } from './chat';
+import { initChatLauncherTheme } from './chatLauncher';
 
 /*
  * Critical-path bootstrap.
@@ -11,6 +12,7 @@ const startApplication = (): void => {
   // The fixed launcher is immediately actionable. Keep its small controller in
   // the entry bundle so an early click cannot occur before a lazy chunk loads.
   initChat();
+  initChatLauncherTheme();
   // Two frames establish a paint boundary; this is scheduling, not a timed
   // delay. The interactive runtime remains loaded immediately afterwards.
   requestAnimationFrame(() => requestAnimationFrame(() => {

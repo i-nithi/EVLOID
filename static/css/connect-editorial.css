@@ -201,3 +201,29 @@ body.chat-split-open .chat-widget__launcher { opacity:0; pointer-events:none; }
 @keyframes chat-dot { 0%,80%,100% { opacity:.3; } 40% { opacity:1; } }
 @media (max-width:600px) { .chat-widget__header { padding: max(14px,env(safe-area-inset-top)) 16px 14px; } .chat-widget__messages { padding:24px 16px; } .chat-widget__form { padding:12px 16px calc(14px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion:reduce) { .chat-widget__typing i { animation:none; opacity:.65; } }
+
+/* Adaptive launcher: registered colors interpolate while its light keeps moving. */
+@property --evl-launch-light { syntax:'<color>'; inherits:true; initial-value:#ffe5a0; }
+@property --evl-launch-border { syntax:'<color>'; inherits:true; initial-value:#806b39; }
+@property --evl-launch-surface { syntax:'<color>'; inherits:true; initial-value:#191713; }
+@property --evl-launch-glow { syntax:'<color>'; inherits:true; initial-value:#725a28; }
+@property --evl-launch-text { syntax:'<color>'; inherits:true; initial-value:#fff9e9; }
+.chat-widget { --evl-launch-light:#ffe5a0; --evl-launch-border:#806b39; --evl-launch-surface:#191713; --evl-launch-glow:#725a28; --evl-launch-text:#fff9e9; --evl-launch-hover:#302819; --evl-launch-focus:#ffe18b; transition:bottom .3s ease; }
+.chat-widget[data-launcher-theme="silver"] { --evl-launch-light:#f6f8ff; --evl-launch-border:#7c8491; --evl-launch-surface:#181a20; --evl-launch-glow:#596271; --evl-launch-text:#fff; --evl-launch-hover:#30343c; --evl-launch-focus:#fff; }
+.chat-widget[data-launcher-theme="cyan"] { --evl-launch-light:#9cefff; --evl-launch-border:#3a8292; --evl-launch-surface:#0b2028; --evl-launch-glow:#2f7585; --evl-launch-text:#f1fdff; --evl-launch-hover:#163641; --evl-launch-focus:#9cefff; }
+.chat-widget[data-launcher-theme="violet"] { --evl-launch-light:#e9c7ff; --evl-launch-border:#9874b2; --evl-launch-surface:#24162d; --evl-launch-glow:#74528f; --evl-launch-text:#fff8ff; --evl-launch-hover:#392341; --evl-launch-focus:#e9c7ff; }
+.chat-widget[data-launcher-theme="copper"] { --evl-launch-light:#ffd2b1; --evl-launch-border:#ad765b; --evl-launch-surface:#2b1a17; --evl-launch-glow:#945a41; --evl-launch-text:#fff8f1; --evl-launch-hover:#49291f; --evl-launch-focus:#ffd2b1; }
+.chat-widget[data-launcher-theme="graphite"] { --evl-launch-light:#ffffff; --evl-launch-border:#8c8c8c; --evl-launch-surface:#222222; --evl-launch-glow:#515151; --evl-launch-text:#ffffff; --evl-launch-hover:#393939; --evl-launch-focus:#111111; }
+.chat-widget[data-launcher-lift] { bottom:clamp(112px,13vh,136px); }
+.chat-widget .chat-widget__launcher { position:relative; isolation:isolate; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; gap:11px; min-height:58px; padding:0 22px; border:0; border-radius:999px; background:var(--evl-launch-border); color:var(--evl-launch-text); box-shadow:0 3px 15px color-mix(in srgb,var(--evl-launch-glow) 38%,transparent); font:600 14px/1 var(--font-sans); letter-spacing:0; text-transform:none; cursor:pointer; transition:--evl-launch-light .55s, --evl-launch-border .55s, --evl-launch-surface .55s, --evl-launch-glow .55s, --evl-launch-text .55s,box-shadow .2s,transform .2s,opacity .16s; }
+.chat-widget .chat-widget__launcher::before { content:''; position:absolute; z-index:-2; width:300%; aspect-ratio:1; left:-100%; top:50%; margin-top:-150%; background:conic-gradient(from 0deg,transparent 0deg,transparent 300deg,color-mix(in srgb,var(--evl-launch-light) 15%,transparent) 326deg,var(--evl-launch-light) 348deg,transparent 357deg); animation:evl-launch-travel 3.6s linear infinite; pointer-events:none; }
+.chat-widget .chat-widget__launcher::after { content:''; position:absolute; z-index:-1; inset:2px; border-radius:inherit; background:var(--evl-launch-surface); transition:background .55s; pointer-events:none; }
+.chat-widget .chat-widget__launcher:hover { color:var(--evl-launch-text); background:var(--evl-launch-border); transform:translateY(-2px); box-shadow:0 4px 20px color-mix(in srgb,var(--evl-launch-glow) 65%,transparent); }
+.chat-widget .chat-widget__launcher:hover::after { background:var(--evl-launch-hover); }
+.chat-widget .chat-widget__launcher:active { transform:translateY(0) scale(.98); }
+.chat-widget .chat-widget__launcher:focus-visible { outline:3px solid var(--evl-launch-focus); outline-offset:4px; }
+.chat-widget__launcher-icon { font-size:17px; line-height:1; }.chat-widget__launcher-arrow { font-size:15px; line-height:1; }
+body.chat-split-open .chat-widget__launcher::before,.chat-widget.is-document-hidden .chat-widget__launcher::before { animation-play-state:paused; }
+@keyframes evl-launch-travel { to { transform:rotate(360deg); } }
+@media(max-width:600px) { .chat-widget { right:max(16px,env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); } .chat-widget[data-launcher-lift] { bottom:calc(112px + env(safe-area-inset-bottom)); } .chat-widget .chat-widget__launcher { min-height:52px; padding-inline:18px; font-size:13px; } }
+@media(prefers-reduced-motion:reduce) { .chat-widget .chat-widget__launcher::before { animation:none; background:var(--evl-launch-light); opacity:.7; } }
