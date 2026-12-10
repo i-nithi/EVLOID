@@ -791,3 +791,4 @@ onDomReady(() => initMobileScroll(progress => heroSculptureController?.setScroll
 onDomReady(() => initNearViewport('[data-lab]', initMobileLabScroll, '100% 0px'));
 
 onDomReady(() => initNearViewport('[data-footer-wordmark]', () => { void import('./footerWordmark').then(({initFooterWordmark}) => initFooterWordmark()); }));
+onDomReady(() => initNearViewport('[data-why-evloid]', () => { void import('./icebergScene').then(({initIcebergScene, initEngineeringPassport}) => { initEngineeringPassport(); initIcebergScene(); }); }, '45% 0px'));

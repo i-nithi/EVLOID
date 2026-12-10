@@ -4,6 +4,7 @@ export const pages = {
   labs: { section: 'work', title: 'Evloid Labs | Experimental Technology & Open Source', description: 'Explore Evloid Labs: experimental technologies, open-source projects and engineering research.', label: 'Inside the Lab' },
   team: { section: 'founder', title: 'Our Team & Founder | Evloid', description: 'Meet the Evloid team building software, intelligence and digital innovation in Coimbatore, India.', label: 'Our Team' },
   contact: { section: 'contact', title: 'Contact Evloid | Software Engineering & AI Solutions', description: 'Contact Evloid to discuss custom software, AI integration, automation or a digital product.', label: 'Contact Us' },
+  'why-evloid': { section: 'why-evloid', title: 'Why EVLOID? | Engineering Passport', description: 'Explore the engineering principles and delivery approach behind EVLOID digital products.', label: 'Why EVLOID?' },
 };
 
 export function renderPage(source, route) {
@@ -13,7 +14,7 @@ export function renderPage(source, route) {
   const match = source.match(new RegExp(`<section\\b[^>]*\\bid="${page.section}"[^>]*>[\\s\\S]*?<\\/section>`));
   if (!match) throw new Error(`Missing section ${page.section}`);
   const url = `https://evloid.com/${route}/`;
-  const pageTypes = { contact: 'ContactPage', team: 'AboutPage', projects: 'CollectionPage', labs: 'CollectionPage', services: 'CollectionPage' };
+  const pageTypes = { contact: 'ContactPage', team: 'AboutPage', projects: 'CollectionPage', labs: 'CollectionPage', services: 'CollectionPage', 'why-evloid': 'AboutPage' };
   const graph = [{ '@type': pageTypes[route] || 'WebPage', '@id': `${url}#webpage`, url, name: page.title, description: page.description, isPartOf: {'@id':'https://evloid.com/#website'}, about: {'@id':'https://evloid.com/#organization'} }, {
     '@type': 'BreadcrumbList',
     itemListElement: [
