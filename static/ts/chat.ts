@@ -167,6 +167,7 @@ export function initChat(): void {
   const layers = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-layer]'));
   const content = Array.from(stage.querySelectorAll<HTMLElement>('[data-chat-content]'));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mobileLayout = window.matchMedia('(max-width: 760px)');
   let state: ChatState = 'closed';
   let timeline: gsap.core.Timeline | null = null;
   let sending = false;
@@ -216,8 +217,9 @@ export function initChat(): void {
     launcher.setAttribute('aria-expanded', 'true');
     document.body.classList.add('chat-split-open');
     refreshPageLayout();
-    gsap.set(layers, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
-    gsap.set(panel, { xPercent: 112, autoAlpha: 1, pointerEvents: 'none' });
+    const entranceOffset = mobileLayout.matches ? -112 : 112;
+    gsap.set(layers, { xPercent: entranceOffset, autoAlpha: 1, pointerEvents: 'none' });
+    gsap.set(panel, { xPercent: entranceOffset, autoAlpha: 1, pointerEvents: 'none' });
     gsap.set(content, { y: 10, autoAlpha: 0 });
     if (reducedMotion.matches) {
       gsap.set([...layers, panel, ...content], { xPercent: 0, y: 0, autoAlpha: 1 });
@@ -240,7 +242,7 @@ export function initChat(): void {
     document.body.classList.remove('chat-split-open');
     refreshPageLayout();
     gsap.to(panel, {
-      xPercent: 112, autoAlpha: 0, duration: reducedMotion.matches ? 0.01 : 0.36, ease: 'power3.in',
+      xPercent: mobileLayout.matches ? -112 : 112, autoAlpha: 0, duration: reducedMotion.matches ? 0.01 : 0.36, ease: 'power3.in',
       onComplete: () => {
         stage.hidden = true;
         gsap.set([...layers, panel, ...content], { clearProps: 'transform,opacity,visibility,pointerEvents' });
