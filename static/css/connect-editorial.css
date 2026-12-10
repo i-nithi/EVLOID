@@ -226,6 +226,6 @@ body.chat-split-open .chat-widget__launcher { opacity:0; pointer-events:none; }
 body.chat-split-open .chat-widget__launcher::before,.chat-widget.is-document-hidden .chat-widget__launcher::before { animation-play-state:paused; }
 @keyframes evl-launch-travel { to { transform:rotate(360deg); } }
 @media(max-width:600px) { .chat-widget { right:max(16px,env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); } .chat-widget[data-launcher-lift] { bottom:calc(112px + env(safe-area-inset-bottom)); } .chat-widget .chat-widget__launcher { min-height:52px; padding-inline:18px; font-size:13px; } }
-/* Keep the mobile launcher beside the existing top-right menu control. */
-@media(max-width:760px) { .chat-widget,.chat-widget[data-launcher-lift] { top:max(18px,env(safe-area-inset-top)); right:calc(max(16px,env(safe-area-inset-right)) + 68px); bottom:auto; } .chat-widget .chat-widget__launcher { min-height:50px; padding-inline:16px; font-size:13px; } }
+/* Keep the mobile launcher opposite the top-right menu control. */
+@media(max-width:760px) { .chat-widget,.chat-widget[data-launcher-lift] { top:max(18px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left)); right:auto; bottom:auto; } .chat-widget .chat-widget__launcher { min-height:50px; padding-inline:16px; font-size:13px; } }
 @media(prefers-reduced-motion:reduce) { .chat-widget .chat-widget__launcher::before { animation:none; background:var(--evl-launch-light); opacity:.7; } }
